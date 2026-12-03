@@ -1,0 +1,79 @@
+/* dashboard-progress.css - styles for the My Progress section, bar graphs and domain icons.
+   Load it AFTER style.css and stage34.css. It does not depend on stage34.css. */
+
+:root { --eq-green: #5c8a3c; --eq-green-dark: #3e6a27; --eq-soft: #eef5e8; --eq-line: #d8d6d6; }
+
+/* ---------- tabs (must be clickable and switch views) ---------- */
+.progress-selector { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; position: relative; z-index: 3; }
+.progress-tab {
+  position: relative; z-index: 3; pointer-events: auto; cursor: pointer; font: inherit; color: inherit;
+  border: 1px solid #cfd8c8; background: #fff; padding: 8px 16px; border-radius: 999px;
+}
+.progress-tab:hover { background: var(--eq-soft); }
+.progress-tab.active { background: var(--eq-green); border-color: var(--eq-green); color: #fff; }
+.progress-view { display: none; }
+.progress-view.active { display: block; }
+.progress-view[hidden] { display: none !important; }
+.progress-view-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.progress-view-heading h5 { margin: 0 0 2px; }
+.progress-view-heading p { margin: 0; font-size: 0.85rem; opacity: 0.75; }
+.progress-metric { background: var(--eq-soft); color: var(--eq-green-dark); font-weight: 700; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+.progress-note { font-size: 0.82rem; opacity: 0.75; margin: 8px 0 0; }
+.progress-subheading { margin: 14px 0 4px; }
+.dashboard-empty { opacity: 0.75; }
+
+/* ---------- bar graphs: assessments and quizzes ---------- */
+.assessment-bars, .quiz-bars {
+  display: flex; align-items: flex-end; justify-content: space-around; gap: 14px;
+  padding: 12px 4px 4px; min-height: 240px;
+}
+.assessment-bar-item, .quiz-bar-item {
+  flex: 1 1 0; max-width: 96px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+}
+.assessment-bar-track, .quiz-bar-track {
+  width: 100%; max-width: 46px; height: 160px; background: #ecebe7; border-radius: 10px 10px 4px 4px;
+  overflow: hidden; display: flex; align-items: flex-end;
+}
+.assessment-bar-track span, .quiz-bar-fill {
+  display: block; width: 100%; min-height: 3px; border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, #8dbb6a, var(--eq-green));
+}
+.assessment-bar-track span.latest { background: linear-gradient(180deg, var(--eq-green), var(--eq-green-dark)); }
+.assessment-bar-value, .quiz-bar-value { font-weight: 700; font-size: 0.9rem; }
+.assessment-bar-item b, .quiz-bar-item > span { font-size: 0.78rem; font-weight: 600; }
+.assessment-bar-item small, .quiz-bar-item small { font-size: 0.7rem; opacity: 0.7; }
+
+/* ---------- lessons ---------- */
+.lesson-progress-numbers { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.lesson-progress-numbers > div { flex: 1 1 90px; background: var(--eq-soft); border-radius: 12px; padding: 10px; text-align: center; }
+.lesson-progress-numbers strong { display: block; font-size: 1.4rem; color: var(--eq-green-dark); }
+.lesson-progress-numbers span { font-size: 0.78rem; }
+.lesson-progress-track { height: 12px; background: #e8e6e6; border-radius: 999px; overflow: hidden; }
+.lesson-progress-track > div { height: 100%; background: linear-gradient(90deg, #7fb05a, var(--eq-green)); }
+.lesson-progress-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.78rem; margin-top: 6px; }
+.lesson-progress-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+.legend-completed { background: var(--eq-green); }
+.legend-remaining { background: var(--eq-line); }
+.activity-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 14px; }
+.activity-summary-item { border: 1px solid var(--eq-line); border-radius: 12px; padding: 10px; text-align: center; }
+.activity-summary-item strong { display: block; font-size: 1.2rem; }
+.activity-summary-item span { font-size: 0.78rem; }
+
+/* ---------- five skill domains: rows and cards with icons ---------- */
+.dashboard-domain-row { margin: 14px 0; }
+.dashboard-domain-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+.dashboard-domain-label strong { display: flex; align-items: center; gap: 8px; }
+.dashboard-domain-icon {
+  flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%; background: var(--eq-soft); color: var(--eq-green-dark);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem;
+}
+.dashboard-track { height: 10px; background: #e8e6e6; border-radius: 999px; overflow: hidden; }
+.dashboard-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7fb05a, var(--eq-green)); }
+.stage-domain-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; }
+.stage-domain-card {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+  padding: 14px 12px; border: 1px solid var(--eq-line); border-radius: 14px; background: rgba(255, 255, 255, 0.7);
+}
+.stage-domain-card .dashboard-domain-icon { width: 44px; height: 44px; flex-basis: 44px; font-size: 1.1rem; }
+.stage-domain-card h5 { margin: 4px 0 0; font-size: 0.95rem; }
+.stage-domain-card p { margin: 0; font-weight: 700; }

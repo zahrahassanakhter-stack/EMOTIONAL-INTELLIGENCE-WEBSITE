@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dashboard</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EQLab | Dashboard</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="stage34.css" />
+    <script src="js/theme.js"></script>
     <script
       src="https://kit.fontawesome.com/254f436bca.js"
       crossorigin="anonymous"
@@ -14,183 +16,332 @@
       rel="stylesheet"
     />
   </head>
-
   <body>
-    <!-- header -->
     <header>
       <div class="dbheading">
-        <img src="images/logo.png" />
+        <img src="images/logo.png" alt="EQLab logo" />
         <h3>EQ Lab</h3>
       </div>
-
-      <button id="menuItem">
+      <button id="menuItem" aria-label="Open menu">
         <i class="fa-solid fa-bars" id="menuitem"></i>
       </button>
       <nav>
-        <img id="cross" src="images/remove.png" alt="burgericon" />
-
+        <img id="cross" src="images/remove.png" alt="Close menu" />
         <ul>
           <li><a href="index.html">Home</a></li>
           <li><a href="aboutus.html">About us</a></li>
-          <!-- <li><a href="service.html">Service</a></li> -->
+          <li><a href="service.html">Service</a></li>
           <li><a href="dashboard.html" class="active">Dashboard</a></li>
         </ul>
       </nav>
     </header>
-
-    <!-- welcome user name  -->
     <div class="wlcomeuser">
-      <h1>Welcome <span class="u_name"></span></h1>
+      <h1>Welcome <span class="u_name">there</span></h1>
     </div>
-    <!-- profile -->
-
-    <div class="dashboardbody">
-      <div class="profile">
+    <main class="dashboardbody stage-dashboard">
+      <aside class="profile">
         <h4>My Profile</h4>
-        <div class="pic"><img id="profile_picture" src="" /></div>
-        <label for="pictureupload" id="dashboardpic"
-          >Upload picture
-          <input id="pictureupload" type="file" hidden />
-        </label>
+        <div class="profile-avatar" aria-hidden="true">EQ</div>
         <p class="u_name" id="username"></p>
-
         <div class="profile-info">
           <div class="info-row">
             <div class="info-label">Email</div>
-            <div class="info-value" id="emailaddress"></div>
+            <div class="info-value" id="emailaddress">—</div>
           </div>
           <div class="info-row">
-            <div class="info-label">EQ Level</div>
-            <div class="info-values" id="eqlevel">Developing (64/100)</div>
+            <div class="info-label">Latest score</div>
+            <div class="info-values" id="eqlevel">Not assessed</div>
           </div>
           <div class="info-row">
-            <div class="info-label">Tests Taken</div>
+            <div class="info-label">Assessments</div>
             <div class="info-value" id="testsTaken">0 completed</div>
           </div>
           <div class="info-row">
-            <div class="info-label">Streak</div>
-            <div class="info-value">3 days 🔥</div>
+            <div class="info-label">Age</div>
+            <div class="info-value" id="profileAge">Not provided</div>
           </div>
         </div>
-        <button class="logout" onclick="logout()">Logout</button>
-      </div>
-      <!-- score and progress bar -->
-      <div class="rightsidegrid">
+        <button
+          type="button"
+          class="profile-edit-toggle"
+          id="editProfileToggle"
+        >
+          Edit profile
+        </button>
+        <form id="editProfileForm" class="profile-edit-form" hidden>
+          <label for="editFullName">Full name</label
+          ><input
+            id="editFullName"
+            name="full_name"
+            type="text"
+            maxlength="100"
+            required
+          />
+          <label for="editAge">Age (optional)</label
+          ><input id="editAge" name="age" type="number" min="1" max="120" />
+          <label for="editGender">Gender (optional)</label>
+          <select id="editGender" name="gender">
+            <option value="">Prefer not to say</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+
+          <label for="editPicture">Profile picture (optional)</label>
+          <input
+            id="editPicture"
+            name="picture"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+          />
+          <small class="profile-hint">JPG, PNG or WebP, up to 2 MB. .</small>
+
+          <button type="submit" class="profile-save">Save changes</button>
+          <p id="profileMessage" role="status" aria-live="polite"></p>
+        </form>
+        <button class="logout" type="button" onclick="logout()">Logout</button>
+        <!-- <div class="theme-toggle-container">
+          <span class="theme-label">
+              <i class="fa-solid fa-moon"></i>
+              Dark Mode
+          </span>
+
+          <label class="theme-switch">
+              <input type="checkbox" id="darkModeToggle">
+              <span class="theme-slider"></span>
+          </label>
+      </div> -->
+      </aside>
+
+      <section class="rightsidegrid stage-dashboard-main">
         <div class="gridbox">
           <div class="testingresult">
             <div class="scores">
-              <h4>Total Score</h4>
+              <h4>Latest overall score</h4>
               <div class="circle">
-                <div class="inner">0%</div>
+                <div class="inner">—</div>
               </div>
-              <p>
-                Your Eq score is
-                <span class="scoreremark">Good</span>.
+              <p id="overallCaption">
+                Complete an assessment to see your score.
               </p>
+
+              <div class="dashboard-latest-link" id="latestResultLink" hidden>
+                <a href="#" id="openLatestResults" class="lsnbtn lsnbtn-compact"
+                  >View latest results →</a
+                >
+              </div>
             </div>
-            <div class="scorebars">
-              <h4>Strengths</h4>
-              <p>Social Skills</p>
-              <div class="socialskills">
-                <div class="skillbar">
-                  <div class="fill"></div>
+            <div class="scorebars domain-skills-panel">
+              <div class="domain-skills-heading">
+                <div>
+                  <h4>My Five Skill Domains</h4>
+                  <p>
+                    Your latest scores across the five emotional intelligence
+                    domains.
+                  </p>
                 </div>
-                <span id="score1">0%</span>
               </div>
-              <p>Emotional Regulation</p>
-              <div class="emotionalregulation">
-                <div class="regulationbar">
-                  <div class="fill"></div>
-                </div>
-                <span id="score2">0%</span>
-              </div>
-              <p>Open-Mindedness</p>
-              <div class="selefawareness">
-                <div class="awarebar">
-                  <div class="fill"></div>
-                </div>
-                <span id="score3">0%</span>
-              </div>
-              <p>Task Performance</p>
-              <div class="emphtyscore">
-                <div class="emphatybar">
-                  <div class="fill"></div>
-                </div>
-                <span id="score4">0%</span>
+              <div id="domainScoreList">
+                <p class="dashboard-empty">
+                  Complete an assessment to view your domain scores.
+                </p>
               </div>
             </div>
           </div>
-          <!-- progess div -->
-          <div class="Progressmade">
-            <h4>My Progress</h4>
-            <div class="progresscontainer">
-              <div class="card emootional">
-                <div class="remarkingbox">
-                  <img src="images/emotional-regulation (1).png" alt="pic" />
-                  <p class="emotional-remark">Strong</p>
-                </div>
-                <h5>Emotional Regulation</h5>
-              </div>
-              <div class="card discussion">
-                <div class="remarkingbox">
-                  <img src="images/discussion.png" alt="pic" />
-                  <p class="discussion-remark">improving</p>
-                </div>
-                <h5>Social Skills</h5>
-              </div>
-              <div class="card awareness">
-                <div class="remarkingbox">
-                  <img src="images/self-awareness.png" alt="" />
-                  <p class="awareness-remark">Weak</p>
-                </div>
-                <h5>Open-Mindedness</h5>
-              </div>
-              <div class="card esteem">
-                <div class="remarkingbox">
-                  <img src="images/self-esteem.png" alt="" />
-                  <p class="esteem-remark">Good</p>
-                </div>
-                <h5>Task Performance</h5>
+
+          <section
+            class="Progressmade progress-panel"
+            aria-labelledby="progressTitle"
+          >
+            <div class="progress-heading">
+              <div>
+                <h4 id="progressTitle">My Progress</h4>
+                <p class="progress-subtitle">
+                  Review your latest assessment, quiz and learning activity.
+                </p>
               </div>
             </div>
-          </div>
+            <div class="progress-layout">
+              <nav
+                class="progress-selector"
+                aria-label="Progress categories"
+                tabindex="0"
+              >
+                <button
+                  type="button"
+                  class="progress-tab active"
+                  data-progress-tab="assessment"
+                  aria-pressed="true"
+                >
+                  Assessment
+                </button>
+                <button
+                  type="button"
+                  class="progress-tab"
+                  data-progress-tab="quiz"
+                  aria-pressed="false"
+                >
+                  Quiz
+                </button>
+                <button
+                  type="button"
+                  class="progress-tab"
+                  data-progress-tab="lessons"
+                  aria-pressed="false"
+                >
+                  Lessons & Activity
+                </button>
+              </nav>
+              <div class="progress-views">
+                <section
+                  class="progress-view active"
+                  data-progress-view="assessment"
+                  aria-label="Assessment progress"
+                >
+                  <div class="progress-view-heading">
+                    <div>
+                      <h5>Latest assessment profile</h5>
+                      <p id="assessmentProgressDate">
+                        Based on your most recent completed assessment.
+                      </p>
+                    </div>
+                    <span class="progress-metric" id="assessmentProgressMetric"
+                      >—</span
+                    >
+                  </div>
+                  <div class="assessment-history">
+                    <h5 class="progress-subheading">
+                      Overall score by assessment
+                    </h5>
+                    <div id="assessmentHistoryChart" class="progress-chart">
+                      <p class="dashboard-empty">
+                        No historical overall assessment scores are available
+                        yet.
+                      </p>
+                    </div>
+                    <p class="progress-note" id="assessmentHistoryNote"></p>
+                  </div>
+                  <div
+                    id="domainProgressCards"
+                    class="stage-domain-cards"
+                  ></div>
+                </section>
+                <section
+                  class="progress-view"
+                  data-progress-view="quiz"
+                  aria-label="Quiz progress"
+                  hidden
+                >
+                  <div class="progress-view-heading">
+                    <div>
+                      <h5>Quiz performance</h5>
+                      <p>Recent recorded quiz attempts.</p>
+                    </div>
+                    <span class="progress-metric" id="quizProgressMetric"
+                      >—</span
+                    >
+                  </div>
+                  <div id="quizProgressChart" class="progress-chart">
+                    <p class="dashboard-empty">
+                      No quiz attempts have been recorded yet.
+                    </p>
+                  </div>
+                  <p class="progress-note" id="quizProgressNote">
+                    Your quiz scores will appear here after an attempt is saved.
+                  </p>
+                </section>
+                <section
+                  class="progress-view"
+                  data-progress-view="lessons"
+                  aria-label="Lessons and activity progress"
+                  hidden
+                >
+                  <div class="progress-view-heading">
+                    <div>
+                      <h5>Learning activity</h5>
+                      <p>Lesson activity recorded in your account.</p>
+                    </div>
+                    <span class="progress-metric" id="lessonProgressMetric"
+                      >—</span
+                    >
+                  </div>
+                  <div id="lessonProgressChart" class="lesson-progress-chart">
+                    <p class="dashboard-empty">
+                      No lesson activity has been recorded yet.
+                    </p>
+                  </div>
+                  <div id="activitySummary" class="activity-summary"></div>
+                  <p class="progress-note" id="lessonProgressNote">
+                    Completed lessons are counted from saved lesson-completed
+                    records.
+                  </p>
+                </section>
+              </div>
+            </div>
+          </section>
         </div>
+        <!-- /.gridbox -->
+
         <div class="tasks">
           <div id="lesson" class="lesson">
-            <img src="images/education (1).png" alt="quizez" />
-            <h4>AI lessons</h4>
-            <p>Get personalized lessons based on your progress.</p>
-            <span>5 New Lessons</span>
-            <button onclick="gotoAipage('lesson')" class="lsnbtn">
-              Get Lesson
-            </button>
-          </div>
-          <div id="Activities" class="Activities">
-            <img src="images/mental-health.png" alt="" />
-            <h4>Daily Activities</h4>
+            <img src="images/education (1).png" alt="AI learning" />
+            <h4>AI Lessons & Activities</h4>
             <p>
-              Practice daily activities to build emotional awareness and skills.
+              Explore personalized lessons and practice emotional and social
+              skills.
             </p>
-            <span>3 New Activities</span>
-            <button onclick="gotoAipage('Activities')" class="Activitybtn">
-              Start Activity
-            </button>
+            <div class="lesson-buttons">
+              <button
+                type="button"
+                onclick="window.location.href = 'AIcontent.html'"
+                class="lsnbtn"
+              >
+                Lessons
+              </button>
+              <div></div>
+              <button
+                style="margin-top: 15px"
+                type="button"
+                onclick="window.location.href = 'Activity.html'"
+                class="lsnbtn"
+              >
+                Activity
+              </button>
+            </div>
           </div>
           <div id="quizez" class="quizez">
-            <img src="images/brain.png" alt="" />
-            <h4>Quiz questions</h4>
-            <p>
-              Test your emotional intelligence with engaging quiz questions.
-            </p>
-            <span>9 New Questions </span>
-            <button onclick="gotoAipage('quizez')" class="quizbtn">
+            <img src="images/brain.png" alt="Quiz" />
+            <h4>Quiz</h4>
+            <p>Test your understanding through interactive quizzes.</p>
+            <button
+              style="margin-top: 20px"
+              type="button"
+              onclick="window.location.href = 'quiz.html'"
+              class="quizbtn"
+            >
               Start Quiz
             </button>
           </div>
-          <div class="btmspace"></div>
+          <div id="assessment" class="Activities">
+            <img
+              src="images/mental-health.png"
+              alt="Emotional intelligence assessment"
+            />
+            <h4>Assessment</h4>
+            <p>
+              Complete the 30-question assessment to update your EQ profile.
+            </p>
+            <button
+              type="button"
+              onclick="window.location.href = 'AIQuiz.html'"
+              class="Activitybtn"
+            >
+              Start Assessment
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
     <script src="dashboard.js"></script>
   </body>
 </html>

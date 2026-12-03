@@ -1,0 +1,143 @@
+/* ai-lessons.css - styles for the whole lessons page (AIcontent.html) and the AI lesson cards.
+   Everything is scoped under body.lesson-page so it cannot disturb the other pages. */
+
+.lesson-page {
+  --lp-green: #5c8a3c;
+  --lp-green-dark: #3e6a27;
+  --lp-green-soft: #f1f7ec;
+  --lp-ink: #1f2a1f;
+  --lp-muted: #566256;
+  --lp-line: #dce5d5;
+  margin: 0;
+  min-height: 100vh;
+  color: var(--lp-ink);
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.6;
+}
+.lesson-page *, .lesson-page *::before, .lesson-page *::after { box-sizing: border-box; }
+.lesson-page h1, .lesson-page h2, .lesson-page h3, .lesson-page h4 { line-height: 1.25; margin: 0; }
+.lesson-page p { margin: 0 0 12px; }
+
+/* ---------- accessibility helpers ---------- */
+.lesson-page .lp-skip {
+  position: absolute; left: 12px; top: -48px; z-index: 50; padding: 8px 14px; border-radius: 8px;
+  background: var(--lp-green-dark); color: #fff; text-decoration: none; transition: top 0.15s;
+}
+.lesson-page .lp-skip:focus { top: 10px; }
+.lesson-page a:focus-visible, .lesson-page button:focus-visible {
+  outline: 3px solid #9cc67a; outline-offset: 2px;
+}
+
+/* ---------- header ---------- */
+.lesson-page header.lp-header {
+  position: sticky; top: 0; z-index: 20; width: auto; height: auto; margin: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 10px clamp(16px, 4vw, 40px);
+  background: rgba(255, 255, 255, 0.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--lp-line);
+}
+.lesson-page .lp-brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.lesson-page .lp-brand img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; display: block; }
+.lesson-page .lp-brand span { font-family: "Arial", Georgia, serif; font-weight: 700; font-size: 1.2rem; }
+.lesson-page .lp-back {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px;
+  border: 1px solid var(--lp-green); color: var(--lp-green-dark); text-decoration: none; font-weight: 600; font-size: 0.92rem;
+  transition: background 0.15s, color 0.15s;
+}
+.lesson-page .lp-back:hover { background: var(--lp-green); color: #fff; }
+
+/* ---------- page layout ---------- */
+.lesson-page .lp-main {
+  display: grid; gap: 24px; width: 100%; max-width: 960px; margin: 0 auto;
+  padding: 32px clamp(16px, 4vw, 32px) 48px;
+}
+.lesson-page .lp-eyebrow {
+  margin: 0 0 6px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lp-green);
+}
+.lesson-page .lp-hero h1 { font-family: "Arial", Georgia, serif; font-size: clamp(1.9rem, 4.5vw, 2.7rem); margin-bottom: 8px; }
+.lesson-page .lp-lead { max-width: 62ch; color: var(--lp-muted); font-size: 1.05rem; margin: 0; }
+
+.lesson-page .lp-card {
+  background: rgba(255, 255, 255, 0.92); border: 1px solid var(--lp-line); border-radius: 18px;
+  padding: clamp(18px, 3vw, 30px); box-shadow: 0 6px 24px rgba(30, 60, 20, 0.07);
+}
+.lesson-page .lp-card h2 { font-size: clamp(1.25rem, 2.4vw, 1.55rem); }
+.lesson-page .lp-section-head {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 24px; margin-bottom: 14px;
+}
+.lesson-page .lp-section-head > div { flex: 1 1 320px; }
+.lesson-page .ai-intro { margin: 6px 0 0; color: var(--lp-muted); }
+
+/* ---------- buttons ---------- */
+.lesson-page .lp-btn {
+  font: inherit; font-weight: 600; line-height: 1.2; padding: 11px 22px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--lp-green); background: #fff; color: var(--lp-green-dark);
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.lesson-page .lp-btn:hover { box-shadow: 0 3px 10px rgba(62, 106, 39, 0.2); }
+.lesson-page .lp-btn-primary { background: linear-gradient(135deg, var(--lp-green), var(--lp-green-dark)); color: #fff; border-color: transparent; }
+.lesson-page .lp-btn[disabled] { opacity: 0.8; cursor: progress; box-shadow: none; }
+.lesson-page .lp-btn-primary[disabled]::after {
+  content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 10px; vertical-align: -2px;
+  border: 2px solid rgba(255, 255, 255, 0.45); border-top-color: #fff; border-radius: 50%; animation: lp-spin 0.8s linear infinite;
+}
+@keyframes lp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .lesson-page .lp-btn-primary[disabled]::after { animation: none; }
+  .lesson-page .lp-skip { transition: none; }
+}
+
+/* ---------- status line ---------- */
+.lesson-page .ai-status {
+  margin: 4px 0 16px; padding: 10px 14px; border-radius: 10px; font-size: 0.95rem;
+  background: var(--lp-green-soft); border-left: 4px solid var(--lp-green);
+}
+.lesson-page .ai-status:empty { display: none; }
+.lesson-page .ai-status-error { background: #fdecea; border-left-color: #b3261e; color: #8c1d18; }
+.lesson-page .ai-status-ok { background: #e8f5ec; border-left-color: #1b6e3c; color: #14532d; }
+
+/* ---------- AI lesson cards ---------- */
+.lesson-page .ai-list { display: grid; gap: 18px; }
+.lesson-page .ai-list:empty { display: none; }
+.lesson-page .ai-card {
+  background: #fff; border: 1px solid var(--lp-line); border-top: 4px solid var(--lp-green); border-radius: 16px; padding: 20px 22px;
+}
+.lesson-page .ai-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.lesson-page .ai-chip {
+  font-size: 0.74rem; font-weight: 600; padding: 3px 11px; border-radius: 999px; background: var(--lp-green-soft); color: var(--lp-green-dark);
+}
+.lesson-page .ai-chip-level { background: #fff4d6; color: #7a5a00; }
+.lesson-page .ai-chip-time { background: #eceff1; color: #455a64; }
+.lesson-page .ai-title { font-family: "Playfair Display", Georgia, serif; font-size: 1.35rem; margin: 4px 0 8px; }
+.lesson-page .ai-card h4 {
+  margin: 16px 0 6px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lp-green-dark);
+}
+.lesson-page .ai-card ul { margin: 0; padding-left: 20px; }
+.lesson-page .ai-card li { margin-bottom: 4px; }
+.lesson-page .ai-reflect {
+  margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--lp-green-soft); font-style: italic;
+}
+.lesson-page .ai-done { margin-top: 16px; padding: 9px 18px; font-size: 0.92rem; }
+.lesson-page .ai-done[disabled] { background: var(--lp-green-soft); color: var(--lp-green-dark); border-color: var(--lp-line); opacity: 1; cursor: default; }
+.lesson-page .ai-note { margin: 18px 0 0; font-size: 0.82rem; color: var(--lp-muted); }
+
+/* ---------- introductory lesson ---------- */
+.lesson-page .lp-lesson h2 { margin-bottom: 10px; }
+.lesson-page .lp-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 8px; }
+.lesson-page .lp-grid-2 h3 { font-size: 1.05rem; margin-bottom: 8px; }
+.lesson-page .lp-grid-2 ul { margin: 0; padding-left: 20px; }
+.lesson-page .lp-grid-2 li { margin-bottom: 6px; }
+.lesson-page .lp-callout { background: var(--lp-green-soft); border-left: 4px solid var(--lp-green); border-radius: 12px; padding: 14px 18px; }
+.lesson-page .lp-callout p { margin: 0; }
+
+/* ---------- footer ---------- */
+.lesson-page .lp-footer { padding: 8px 16px 32px; text-align: center; font-size: 0.82rem; color: var(--lp-muted); }
+.lesson-page .lp-footer p { margin: 0; }
+
+/* ---------- small screens ---------- */
+@media (max-width: 700px) {
+  .lesson-page .lp-grid-2 { grid-template-columns: 1fr; }
+  .lesson-page .lp-back { padding: 7px 12px; font-size: 0.85rem; }
+  .lesson-page .lp-section-head > div { flex-basis: 100%; }
+  .lesson-page .lp-btn-primary { width: 100%; }
+}

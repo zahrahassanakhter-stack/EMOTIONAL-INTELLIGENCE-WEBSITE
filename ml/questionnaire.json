@@ -1,0 +1,350 @@
+{
+  "version": "1.0",
+  "scale": {
+    "min": 1,
+    "max": 5
+  },
+  "convention": "Raw answers are stored exactly as the respondent chose them. reverse=true items are corrected as (min+max)-raw by preprocess.py before scoring/training, so for the model higher always means more of the skill.",
+  "notes": "Item->facet assignment is a provisional team mapping (the questions table has empty domain/facet columns). EQLab is an OECD SSES-aligned adaptation, not the official instrument.",
+  "domains": [
+    "emotional_regulation",
+    "collaboration",
+    "open_mindedness",
+    "task_performance",
+    "engagement_with_others"
+  ],
+  "facets": [
+    {
+      "key": "stress_resistance",
+      "domain": "emotional_regulation"
+    },
+    {
+      "key": "optimism",
+      "domain": "emotional_regulation"
+    },
+    {
+      "key": "emotional_control",
+      "domain": "emotional_regulation"
+    },
+    {
+      "key": "empathy",
+      "domain": "collaboration"
+    },
+    {
+      "key": "trust",
+      "domain": "collaboration"
+    },
+    {
+      "key": "cooperation",
+      "domain": "collaboration"
+    },
+    {
+      "key": "curiosity",
+      "domain": "open_mindedness"
+    },
+    {
+      "key": "creativity",
+      "domain": "open_mindedness"
+    },
+    {
+      "key": "tolerance",
+      "domain": "open_mindedness"
+    },
+    {
+      "key": "self_control",
+      "domain": "task_performance"
+    },
+    {
+      "key": "responsibility",
+      "domain": "task_performance"
+    },
+    {
+      "key": "persistence",
+      "domain": "task_performance"
+    },
+    {
+      "key": "sociability",
+      "domain": "engagement_with_others"
+    },
+    {
+      "key": "assertiveness",
+      "domain": "engagement_with_others"
+    },
+    {
+      "key": "energy",
+      "domain": "engagement_with_others"
+    }
+  ],
+  "items": [
+    {
+      "position": 1,
+      "question_id": 1,
+      "question_code": "Q1",
+      "text": "I stay calm when things go wrong.",
+      "domain": "emotional_regulation",
+      "facet": "stress_resistance",
+      "reverse": false
+    },
+    {
+      "position": 2,
+      "question_id": 2,
+      "question_code": "Q2",
+      "text": "I remain calm under pressure.",
+      "domain": "emotional_regulation",
+      "facet": "stress_resistance",
+      "reverse": false
+    },
+    {
+      "position": 3,
+      "question_id": 3,
+      "question_code": "Q3",
+      "text": "I keep my emotions under control.",
+      "domain": "emotional_regulation",
+      "facet": "emotional_control",
+      "reverse": false
+    },
+    {
+      "position": 4,
+      "question_id": 4,
+      "question_code": "Q4",
+      "text": "I feel confident about the future.",
+      "domain": "emotional_regulation",
+      "facet": "optimism",
+      "reverse": false
+    },
+    {
+      "position": 5,
+      "question_id": 5,
+      "question_code": "Q5",
+      "text": "I rarely feel sad.",
+      "domain": "emotional_regulation",
+      "facet": "optimism",
+      "reverse": false
+    },
+    {
+      "position": 6,
+      "question_id": 6,
+      "question_code": "Q6",
+      "text": "I get upset easily.",
+      "domain": "emotional_regulation",
+      "facet": "emotional_control",
+      "reverse": true
+    },
+    {
+      "position": 7,
+      "question_id": 7,
+      "question_code": "Q10",
+      "text": "I am interested in other people.",
+      "domain": "collaboration",
+      "facet": "empathy",
+      "reverse": false
+    },
+    {
+      "position": 8,
+      "question_id": 8,
+      "question_code": "Q11",
+      "text": "I feel others' emotions.",
+      "domain": "collaboration",
+      "facet": "empathy",
+      "reverse": false
+    },
+    {
+      "position": 9,
+      "question_id": 9,
+      "question_code": "Q12",
+      "text": "I make people feel at ease.",
+      "domain": "collaboration",
+      "facet": "trust",
+      "reverse": false
+    },
+    {
+      "position": 10,
+      "question_id": 10,
+      "question_code": "Q13",
+      "text": "I take time out for others.",
+      "domain": "collaboration",
+      "facet": "cooperation",
+      "reverse": false
+    },
+    {
+      "position": 11,
+      "question_id": 11,
+      "question_code": "Q14",
+      "text": "I can work well with anyone.",
+      "domain": "collaboration",
+      "facet": "cooperation",
+      "reverse": false
+    },
+    {
+      "position": 12,
+      "question_id": 12,
+      "question_code": "Q15",
+      "text": "I have a good word for everyone.",
+      "domain": "collaboration",
+      "facet": "trust",
+      "reverse": false
+    },
+    {
+      "position": 13,
+      "question_id": 13,
+      "question_code": "Q16",
+      "text": "I enjoy trying new things.",
+      "domain": "open_mindedness",
+      "facet": "curiosity",
+      "reverse": false
+    },
+    {
+      "position": 14,
+      "question_id": 14,
+      "question_code": "Q17",
+      "text": "I am curious about many different things.",
+      "domain": "open_mindedness",
+      "facet": "curiosity",
+      "reverse": false
+    },
+    {
+      "position": 15,
+      "question_id": 15,
+      "question_code": "Q18",
+      "text": "I like to solve complex problems.",
+      "domain": "open_mindedness",
+      "facet": "tolerance",
+      "reverse": false
+    },
+    {
+      "position": 16,
+      "question_id": 16,
+      "question_code": "Q19",
+      "text": "I am imaginative.",
+      "domain": "open_mindedness",
+      "facet": "creativity",
+      "reverse": false
+    },
+    {
+      "position": 17,
+      "question_id": 17,
+      "question_code": "Q20",
+      "text": "I find beauty in things others might not notice.",
+      "domain": "open_mindedness",
+      "facet": "tolerance",
+      "reverse": false
+    },
+    {
+      "position": 18,
+      "question_id": 18,
+      "question_code": "Q21",
+      "text": "I have a vivid imagination.",
+      "domain": "open_mindedness",
+      "facet": "creativity",
+      "reverse": false
+    },
+    {
+      "position": 19,
+      "question_id": 19,
+      "question_code": "Q22",
+      "text": "I am always prepared.",
+      "domain": "task_performance",
+      "facet": "responsibility",
+      "reverse": false
+    },
+    {
+      "position": 20,
+      "question_id": 20,
+      "question_code": "Q23",
+      "text": "I pay attention to details.",
+      "domain": "task_performance",
+      "facet": "responsibility",
+      "reverse": false
+    },
+    {
+      "position": 21,
+      "question_id": 21,
+      "question_code": "Q24",
+      "text": "I get chores done right away.",
+      "domain": "task_performance",
+      "facet": "self_control",
+      "reverse": false
+    },
+    {
+      "position": 22,
+      "question_id": 22,
+      "question_code": "Q25",
+      "text": "I make plans and stick to them.",
+      "domain": "task_performance",
+      "facet": "persistence",
+      "reverse": false
+    },
+    {
+      "position": 23,
+      "question_id": 23,
+      "question_code": "Q26",
+      "text": "I do things according to a plan.",
+      "domain": "task_performance",
+      "facet": "persistence",
+      "reverse": false
+    },
+    {
+      "position": 24,
+      "question_id": 24,
+      "question_code": "Q27",
+      "text": "I leave my belongings around.",
+      "domain": "task_performance",
+      "facet": "self_control",
+      "reverse": true
+    },
+    {
+      "position": 25,
+      "question_id": 25,
+      "question_code": "Q28",
+      "text": "I feel comfortable around people.",
+      "domain": "engagement_with_others",
+      "facet": "sociability",
+      "reverse": false
+    },
+    {
+      "position": 26,
+      "question_id": 26,
+      "question_code": "Q29",
+      "text": "I start conversations.",
+      "domain": "engagement_with_others",
+      "facet": "assertiveness",
+      "reverse": false
+    },
+    {
+      "position": 27,
+      "question_id": 27,
+      "question_code": "Q30",
+      "text": "I am skilled in handling social situations.",
+      "domain": "engagement_with_others",
+      "facet": "energy",
+      "reverse": false
+    },
+    {
+      "position": 28,
+      "question_id": 28,
+      "question_code": "Q31",
+      "text": "I talk to a lot of different people at parties.",
+      "domain": "engagement_with_others",
+      "facet": "energy",
+      "reverse": false
+    },
+    {
+      "position": 29,
+      "question_id": 29,
+      "question_code": "Q32",
+      "text": "I don't mind being the centre of attention.",
+      "domain": "engagement_with_others",
+      "facet": "assertiveness",
+      "reverse": false
+    },
+    {
+      "position": 30,
+      "question_id": 30,
+      "question_code": "Q33",
+      "text": "I don't talk a lot.",
+      "domain": "engagement_with_others",
+      "facet": "sociability",
+      "reverse": true
+    }
+  ]
+}

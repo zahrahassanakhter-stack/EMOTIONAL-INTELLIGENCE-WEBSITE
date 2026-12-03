@@ -1,76 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI quizes</title>
-    <link rel="stylesheet" href="style.css">
-     <link
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EQLab | Emotional Intelligence Assessment</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="stage34.css" />
+    <script src="js/theme.js"></script>
+    <link
       href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Sans:wght@300;400;500;600&display=swap"
       rel="stylesheet"
     />
   </head>
-
-<body>
-    
-       <!-- quiz -->
-
-    <div id="quizez">
-      <header>
-        <div class="dbheading">
-          <img
-            src="images/logo.png"
-            style="
-              width: 80px;
-              height: 50px;
-              border-radius: 50%;
-              border: 1px solid #085041;
-            "
-          />
-          <h3>Emotional Intelligence</h3>
-        </div>
-
-        <div class="questioncount">
-          <h3><span>0/</span>questions</h3>
-          <div class="questionbar">
-            <div class="fill"></div>
-          </div>
-        </div>
-      </header>
-      <!-- back btn -->
-      <a href="dashboard.html"
-        ><div class="backbtn"><img src="images/arrow.png" alt="" /></div
-      ></a>
-
-      <!-- content -->
-      <div class="QuizContent">
-        <h2>Emotional Intelligence Quiz</h2>
-
-        <p>
-          <b>Q1:</b> When I feel overwhelmed, I am aware of what is causing it.
-        </p>
-
-        <label><input type="radio" name="q1" /> Strongly Agree</label><br />
-        <label><input type="radio" name="q1" /> Agree</label><br />
-        <label><input type="radio" name="q1" /> Neutral</label><br />
-        <label><input type="radio" name="q1" /> Disagree</label><br />
-        <label><input type="radio" name="q1" /> Strongly Disagree</label><br />
-
-        <br />
-
-        <p>
-          <b>Q2:</b> I can stay calm even in difficult or frustrating
-          situations.
-        </p>
-
-        <label><input type="radio" name="q2" /> Strongly Agree</label><br />
-        <label><input type="radio" name="q2" /> Agree</label><br />
-        <label><input type="radio" name="q2" /> Neutral</label><br />
-        <label><input type="radio" name="q2" /> Disagree</label><br />
-        <label><input type="radio" name="q2" /> Strongly Disagree</label><br />
-
-        <button class="btn">Next</button>
+  <body class="quiz-page">
+    <header class="quiz-header">
+      <div class="dbheading">
+        <img src="images/logo.png" />
+        <h3>EQ Lab</h3>
       </div>
-
-</body>
+      <div class="quiz-progress-area">
+        <div class="quiz-progress-copy">
+          <span id="question-number">Question 1</span
+          ><span><span id="question_count">1</span> / 30</span>
+        </div>
+        <div class="questionbar"><div class="fill"></div></div>
+      </div>
+      <a class="quiz-exit" href="dashboard.html">Exit assessment</a>
+    </header>
+    <main class="quiz-shell">
+      <p class="quiz-eyebrow">SOCIAL AND EMOTIONAL SKILLS</p>
+      <h1>Emotional Intelligence Assessment</h1>
+      <p class="quiz-intro">
+        Choose the response that best describes you. Answer each statement
+        honestly; there are no right or wrong answers.
+      </p>
+      <section class="quiz-question-card" aria-live="polite">
+        <h2 id="quiz-questions">Loading your questions…</h2>
+        <div id="answer-options" class="answer-options"></div>
+        <p id="quiz-error" class="quiz-error" role="alert"></p>
+        <div class="quiz-controls">
+          <button type="button" class="backtoold" disabled>Back</button>
+          <button type="button" class="nextstatement" disabled>Next</button>
+        </div>
+      </section>
+      <p class="quiz-disclaimer">
+        Your responses are used to generate learning-oriented feedback. This
+        tool is not a clinical diagnosis.
+      </p>
+    </main>
+    <script src="quiz.js"></script>
+  </body>
 </html>

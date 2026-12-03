@@ -1,0 +1,127 @@
+/* Styles specific to the adaptive practice quiz. */
+.mcqs.practice-card {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  width: min(860px, 92%);
+  height: auto;
+  min-height: 360px;
+  margin: 36px auto 60px;
+  padding: clamp(22px, 4vw, 44px);
+  box-sizing: border-box;
+}
+.practice-card h1,
+.practice-card h2 {
+  color: var(--color);
+  margin: 8px 0 16px;
+}
+.practice-card h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.practice-card h2 { font-size: clamp(1.25rem, 2.5vw, 1.8rem); }
+.practice-card .intro {
+  color: var(--color);
+  line-height: 1.7;
+  max-width: 720px;
+  text-align: left;
+}
+.eyebrow {
+  color: #557b48;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  margin: 0 0 8px;
+}
+.feature-list {
+  color: var(--color);
+  line-height: 1.9;
+  padding-left: 22px;
+  margin: 18px 0 24px;
+}
+.primary-action { width: auto !important; min-width: 220px; padding: 13px 22px !important; }
+.status-message {
+  color: #a33b32;
+  min-height: 22px;
+  margin: 10px 0;
+  text-align: left;
+}
+.quiz-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.focus-tag {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 6px 12px;
+  background: rgba(65, 115, 65, .12);
+  color: var(--color);
+  font-size: .82rem;
+}
+.question-number {
+  color: #66845c;
+  font-weight: 700;
+  margin: 10px 0 6px;
+}
+.question-prompt {
+  color: var(--color);
+  font-size: 1.15rem;
+  line-height: 1.65;
+  text-align: left;
+  margin: 16px 0 22px;
+}
+.answer-options {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+}
+.answer-options label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(45, 80, 22, .22);
+  border-radius: 12px;
+  background: rgba(255,255,255,.32);
+  color: var(--color);
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.answer-options label.selected {
+  border: 2px solid #47733d;
+  background: rgba(94, 142, 76, .12);
+}
+.answer-options input { margin-top: 4px; accent-color: #47733d; }
+.answer-options span { line-height: 1.5; }
+.practice-card .quiz-buttons { margin-top: 24px; gap: 12px; }
+.practice-card button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.score-display {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 18px 0;
+  color: var(--color);
+}
+.score-display strong { font-size: 3rem; color: #47733d; }
+.score-display span { font-size: .95rem; }
+.answer-review { display: grid; gap: 14px; margin: 24px 0; }
+.review-item {
+  padding: 16px;
+  border: 1px solid rgba(45,80,22,.18);
+  border-radius: 12px;
+  color: var(--color);
+}
+.review-item h3 { font-size: 1rem; line-height: 1.5; margin: 0 0 10px; }
+.review-item p { text-align: left; line-height: 1.55; margin: 6px 0; }
+.review-item.correct { border-left: 5px solid #47733d; }
+.review-item.incorrect { border-left: 5px solid #b36b46; }
+.result-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+.dashboard-link { color: var(--color); font-weight: 600; }
+[hidden] { display: none !important; }
+@media (max-width: 650px) {
+  .mcqs.practice-card { width: 94%; margin: 22px auto 40px; padding: 20px; }
+  .questioncount { width: 48%; }
+  .questionbar { width: 48%; }
+}

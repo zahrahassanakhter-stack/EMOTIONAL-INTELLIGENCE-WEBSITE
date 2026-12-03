@@ -1,62 +1,84 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>questionaire</title>
-    <link rel="stylesheet" href="style.css" />
-    <script
-      src="https://kit.fontawesome.com/254f436bca.js"
-      crossorigin="anonymous"
-    ></script>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Sans:wght@300;400;500;600&display=swap"
-      rel="stylesheet"
-    />
-  </head>
-  <body>
-    <!-- heading bar -->
-    <header>
-      <div class="dbheading">
-        <img src="images/logo.png" />
-        <h3>EQ Lab</h3>
-      </div>
-      <div class="questioncount">
-        <h3>
-          <p id="question_count">0</p>
-          of 15
-        </h3>
-        <div class="questionbar">
-          <div class="fill"></div>
-        </div>
-      </div>
-    </header>
-    <!-- back button -->
-    <a href="service.html" class="backbtn"
-      ><div>
-        <i class="fa-solid fa-arrow-left" id="left"></i></div
-    ></a>
-    <!-- mcqs cotainer -->
-    <div class="mcqs">
-      <h4>Unlock Your Emotional Intelligence Score</h4>
-      <div class="question">
-        <p id="quiz-questions"></p>
-        <label
-          ><input type="radio" name="q1" /><span>Strongly Disagree</span></label
-        >
-        <label><input type="radio" name="q1" /><span>Disagree</span></label>
-        <label><input type="radio" name="q1" /><span>Neutral</span></label>
-        <label><input type="radio" name="q1" /><span>Agree</span></label>
-        <label
-          ><input type="radio" name="q1" /><span>Strongly Agree</span></label
-        >
-        <div class="quiz-buttons">
-          <button class="backtoold" type="button">Back</button>
-          <button class="nextstatement" type="button">Next</button>
-        </div>
-      </div>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EQLab | Adaptive Practice Quiz</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="quiz-practice.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+   <script src="js/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="eq-header">
+    <div class="dbheading">
+      <img src="images/logo.png" alt="EQLab logo">
+      <h3>EQ Lab</h3>
     </div>
+    <div class="questioncount" id="quiz-progress" hidden>
+      <h3><span id="question_count">0</span> of <span id="total-count">5</span></h3>
+      <div class="questionbar"><div class="fill" id="progress-fill"></div></div>
+    </div>
+  </header>
 
-    <script src="quiz.js"></script>
-  </body>
+  <a href="dashboard.html" class="backbtn" aria-label="Back to dashboard">
+    <i class="fa-solid fa-arrow-left" id="left"></i>
+  </a>
+
+  <main class="mcqs practice-card">
+    <section id="quiz-start">
+      <p class="eyebrow">PERSONALISED PRACTICE</p>
+      <h1>Improve your emotional intelligence skills</h1>
+      <p class="intro">
+        Generate a short practice quiz based on your latest assessment results
+        and the learning material available in EQLab.
+      </p>
+      <ul class="feature-list">
+        <li>Questions focus on areas that need more practice.</li>
+        <li>Each question explains why the best response works.</li>
+        <li>Your result is saved to your learning progress.</li>
+      </ul>
+      <button class="nextstatement primary-action" id="generateQuizButton" type="button">
+        Generate my practice quiz
+      </button>
+      <p class="status-message" id="start-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="quiz-stage" hidden>
+      <div class="quiz-topline">
+        <span class="eyebrow">AI-GENERATED PRACTICE</span>
+        <span class="focus-tag" id="focus-label"></span>
+      </div>
+      <p class="question-number" id="question-number"></p>
+      <h2 id="quiz-title">Practice quiz</h2>
+      <p class="question-prompt" id="quiz-questions"></p>
+      <div class="answer-options" id="answer-options"></div>
+      <p class="status-message" id="quiz-error" role="alert" aria-live="polite"></p>
+      <div class="quiz-buttons">
+        <button class="backtoold" id="backButton" type="button">Back</button>
+        <button class="nextstatement" id="nextButton" type="button" disabled>Next</button>
+      </div>
+    </section>
+
+    <section id="quiz-results" hidden>
+      <p class="eyebrow">YOUR PRACTICE RESULT</p>
+      <h2 id="result-heading">Quiz completed</h2>
+      <div class="score-display">
+        <strong id="score-percent">0%</strong>
+        <span id="score-detail"></span>
+      </div>
+      <p id="result-summary" class="intro"></p>
+      <div id="answer-review" class="answer-review"></div>
+      <div class="result-actions">
+        <button class="nextstatement" id="tryAgainButton" type="button">Generate another quiz</button>
+        <a class="dashboard-link" href="dashboard.html">Return to dashboard</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://kit.fontawesome.com/254f436bca.js" crossorigin="anonymous"></script>
+  <script src="practise-quiz.js" defer></script>
+</body>
 </html>

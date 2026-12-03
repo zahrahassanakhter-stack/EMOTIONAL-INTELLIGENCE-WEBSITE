@@ -1,354 +1,388 @@
-// ===============================
-// PROFILE PICTURE
-// ===============================
+(() => {
+  "use strict";
 
-const user_image = document.getElementById("profile_picture");
-const upload_button = document.getElementById("pictureupload");
+  const DOMAIN_LABELS = {
+    emotional_regulation: "Emotional Regulation",
+    task_performance: "Task Performance",
+    collaboration: "Collaboration",
+    open_mindedness: "Open-Mindedness",
+    engagement_with_others: "Engagement with Others"
+  };
 
-if (upload_button && user_image) {
-  upload_button.addEventListener("change", async function () {
-    const file = upload_button.files[0];
+  const DOMAIN_ICONS = {
+    emotional_regulation: "fa-heart-pulse",
+    task_performance: "fa-bullseye",
+    collaboration: "fa-people-group",
+    open_mindedness: "fa-lightbulb",
+    engagement_with_others: "fa-comments"
+  };
 
-    if (!file) return;
+  let csrfToken = "";
+  const byId = (id) => document.getElementById(id);
 
-    user_image.src = URL.createObjectURL(file);
+  function labelFor(key) {
+    return DOMAIN_LABELS[key] || String(key || "").replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  }
 
-    const formData = new FormData();
-    formData.append("profile_picture", file);
+  function safeScore(value) {
+    const score = Number(value);
+    return Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : null;
+  }
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+    }[char]));
+  }
+
+  function domainIconHtml(key) {
+    const icon = DOMAIN_ICONS[key] || "fa-star";
+    return `<span class="dashboard-domain-icon"><i class="fa-solid ${icon}" aria-hidden="true"></i></span>`;
+  }
+
+  function showMessage(message, isError = false) {
+    const node = byId("profileMessage");
+    if (!node) return;
+    node.textContent = message;
+    node.classList.toggle("error", isError);
+    node.classList.toggle("success", !isError && Boolean(message));
+  }
+
+  function formatDate(value) {
+    if (!value) return "Date unavailable";
+    const date = new Date(String(value).replace(" ", "T"));
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  async function loadDashboardData() {
     try {
-      const response = await fetch("upload_profile_picture.php", {
-        method: "POST",
-        body: formData,
+      const response = await fetch("get_dashboard_data.php", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "application/json" }
       });
-
-      const text = await response.text();
-
-      console.log("Upload PHP Response:", text);
-
-      let result;
-
-      try {
-        result = JSON.parse(text);
-      } catch (error) {
-        throw new Error("Invalid upload PHP response: " + text);
+      const data = await response.json();
+      if (response.status === 401) {
+        window.location.href = "login.html";
+        return;
+      }
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Could not load dashboard information.");
       }
 
-      if (result.success) {
-        user_image.src = result.picture;
-        alert("Profile picture saved successfully!");
-      } else {
-        alert(result.message || "Picture upload failed.");
-      }
+      csrfToken = data.csrf_token || "";
+      const user = data.user || {};
+      document.querySelectorAll(".u_name").forEach((node) => {
+        node.textContent = user.full_name || "EQLab user";
+      });
+      if (byId("emailaddress")) byId("emailaddress").textContent = user.email || "—";
+      if (byId("profileAge")) byId("profileAge").textContent = user.age ? String(user.age) : "Not provided";
+      if (byId("testsTaken")) byId("testsTaken").textContent = `${data.tests_taken || 0} completed`;
+
+          if (byId("editFullName")) {
+            byId("editFullName").value = user.full_name || "";
+          }
+
+          if (byId("editAge")) {
+            byId("editAge").value = user.age || "";
+          }
+
+          if (byId("editGender")) {
+            byId("editGender").value = user.gender || "";
+          }
+
+      [
+        ["assessment", () => renderAssessment(data.latest_assessment, data.domain_scores || [], data.assessment_history || [])],
+        ["quiz", () => renderQuizProgress(data.quiz_history || [], data.latest_quiz || null)],
+        ["lessons", () => renderLessonProgress(data.lesson_progress || {}, data.activity_history || [])]
+      ].forEach(([name, run]) => {
+        try { run(); } catch (renderError) { console.error("EQLab " + name + " section:", renderError); }
+      });
     } catch (error) {
-      console.error("Upload error:", error);
-      alert("Upload Error: " + error.message);
+      console.error("EQLab dashboard:", error);
+      const targets = ["domainScoreList", "assessmentHistoryChart", "quizProgressChart", "lessonProgressChart"];
+      targets.forEach((id) => { if (byId(id)) byId(id).innerHTML = `<p class="dashboard-empty">${escapeHtml(error.message)}</p>`; });
     }
-  });
-}
+  }
 
-// ===============================
-// REMARK FUNCTION
-// ===============================
+  function renderAssessment(assessment, domainScores, assessmentHistory) {
+    const circle = document.querySelector(".circle");
+    const circleText = document.querySelector(".circle .inner");
+    const caption = byId("overallCaption");
+    const eqLevel = byId("eqlevel");
+    const score = assessment ? safeScore(assessment.overall_score) : null;
 
-function getRemark(value) {
-  if (value >= 80) return "Strong";
-  if (value >= 65) return "Good";
-  if (value >= 40) return "Developing";
-
-  return "Needs Improvement";
-}
-
-// ===============================
-// FETCH DASHBOARD DATA
-// ===============================
-
-document.addEventListener("DOMContentLoaded", function () {
-  console.log("Dashboard DOM Loaded!");
-  loadDashboardData();
-});
-
-async function loadDashboardData() {
-  try {
-    const apiURL =
-      "http://localhost/IEEE%20EMOTIONAL%20INTELIGENCE/get_dashboard_data.php";
-
-    console.log("PAGE URL:", window.location.href);
-    console.log("API URL:", apiURL);
-    console.log("Fetching dashboard data...");
-
-    const response = await fetch(apiURL, {
-      method: "GET",
-      cache: "no-store",
-    });
-
-    console.log("PHP Status:", response.status);
-
-    // Read response only once
-    const responseText = await response.text();
-
-    console.log("PHP Response:", responseText);
-
-    let data;
-
-    try {
-      data = JSON.parse(responseText);
-    } catch (error) {
-      throw new Error("Invalid JSON response from PHP: " + responseText);
-    }
-
-    console.log("Dashboard Response:", data);
-
-    if (response.status === 401) {
-      window.location.href = "login.html";
+    if (!assessment || score === null) {
+      if (circle) circle.style.background = "#e8e6e6";
+      if (circleText) circleText.textContent = "—";
+      if (caption) caption.textContent = "Complete an assessment to see your model score.";
+      if (eqLevel) eqLevel.textContent = "Not assessed";
+      if (byId("latestResultLink")) byId("latestResultLink").hidden = true;
+      if (byId("assessmentProgressMetric")) byId("assessmentProgressMetric").textContent = "—";
+      if (byId("assessmentProgressDate")) byId("assessmentProgressDate").textContent = "No completed assessment is saved yet.";
+      renderDomainRows([]);
+      renderAssessmentHistory(assessmentHistory || []);
       return;
     }
 
-    if (!response.ok) {
-      throw new Error(data.message || "HTTP Error: " + response.status);
-    }
-
-    if (!data.success) {
-      throw new Error(data.message || "Unable to fetch dashboard data.");
-    }
-
-    // ===============================
-    // USER PROFILE
-    // ===============================
-
-    if (data.user) {
-      document.querySelectorAll(".u_name").forEach(function (element) {
-        element.textContent = data.user.full_name || "";
-      });
-
-      const emailElement = document.getElementById("emailaddress");
-
-      if (emailElement) {
-        emailElement.textContent = data.user.email || "";
-      }
-
-      if (data.user.profile_picture && user_image) {
-        user_image.src = data.user.profile_picture;
-      }
-    }
-
-    const testsElement = document.getElementById("testsTaken");
-
-    if (testsElement) {
-      testsElement.textContent = (data.tests_taken ?? 0) + " completed";
-    }
-
-    // ===============================
-    // DEFAULT SCORES
-    // ===============================
-
-    let total = 0;
-    let social = 0;
-    let regulation = 0;
-    let openMindedness = 0;
-    let taskPerformance = 0;
-
-    // ===============================
-    // FETCH CATEGORY SCORES
-    // ===============================
-
-    if (data.assessment) {
-      total = Number(data.assessment.percentage) || 0;
-
-      let collaborationTotal = 0;
-      let collaborationMax = 0;
-
-      let engagementTotal = 0;
-      let engagementMax = 0;
-
-      const categories = data.categories || [];
-
-      categories.forEach(function (category) {
-        let domain = (category.domain || "").trim().toLowerCase();
-
-        let score = Number(category.total_score) || 0;
-        let max = Number(category.max_score) || 0;
-
-        if (domain === "collaboration") {
-          collaborationTotal += score;
-          collaborationMax += max;
-        } else if (domain === "engagement with others") {
-          engagementTotal += score;
-          engagementMax += max;
-        } else if (domain === "emotional regulation") {
-          regulation = max > 0 ? (score / max) * 100 : 0;
-        } else if (domain === "open-mindedness") {
-          openMindedness = max > 0 ? (score / max) * 100 : 0;
-        } else if (domain === "task performance") {
-          taskPerformance = max > 0 ? (score / max) * 100 : 0;
-        }
-      });
-
-      // COMBINE SOCIAL SKILLS
-
-      let socialMax = collaborationMax + engagementMax;
-
-      social =
-        socialMax > 0
-          ? ((collaborationTotal + engagementTotal) / socialMax) * 100
-          : 0;
-    }
-
-    // ===============================
-    // TOTAL SCORE
-    // ===============================
-
-    const circleText = document.querySelector(".circle .inner");
-    const remarkText = document.querySelector(".scoreremark");
-
-    // UPDATE CIRCULAR PROGRESS
-
-    const circle = document.querySelector(".circle");
-
     if (circle) {
-      const percentage = Math.min(100, Math.max(0, total));
-
-      circle.style.background = `conic-gradient(
-    from -90deg,
-   #5c8a3c 0%,
- #5c8a3c ${percentage}%,
-    rgb(232, 230, 230) ${percentage}%,
-    rgb(232, 230, 230) 100%
-  )`;
+      circle.style.background = `conic-gradient(from -90deg, #5c8a3c 0%, #5c8a3c ${score}%, #e8e6e6 ${score}%, #e8e6e6 100%)`;
     }
+    if (circleText) circleText.textContent = `${score.toFixed(1)}`;
+    if (caption) caption.textContent = "Latest EQLab model output";
+    if (eqLevel) eqLevel.textContent = `${score.toFixed(1)} / 100`;
+    if (byId("assessmentProgressMetric")) byId("assessmentProgressMetric").textContent = `${score.toFixed(1)} / 100`;
+    if (byId("assessmentProgressDate")) byId("assessmentProgressDate").textContent = `Latest completed assessment: ${formatDate(assessment.completed_at)}`;
+    renderDomainRows(domainScores);
+    renderAssessmentHistory(assessmentHistory || []);
 
-    if (circleText) {
-      circleText.textContent = Math.round(total) + "%";
+    const resultLink = byId("latestResultLink");
+    const resultAnchor = byId("openLatestResults");
+    if (resultLink && resultAnchor) {
+      resultAnchor.href = `results.php?session=${encodeURIComponent(assessment.session_id)}`;
+      resultLink.hidden = false;
     }
-
-    // ===============================
-    // PROGRESS BAR FUNCTION
-    // ===============================
-
-    function updateBar(selector, score) {
-      let fill = document.querySelector(selector);
-
-      if (fill) {
-        fill.style.width = Math.min(100, Math.max(0, score)) + "%";
-      }
-    }
-
-    // SOCIAL SKILLS
-
-    updateBar(".socialskills .fill", social);
-
-    const score1 = document.getElementById("score1");
-
-    if (score1) {
-      score1.textContent = Math.round(social) + "%";
-    }
-
-    // EMOTIONAL REGULATION
-
-    updateBar(".emotionalregulation .fill", regulation);
-
-    const score2 = document.getElementById("score2");
-
-    if (score2) {
-      score2.textContent = Math.round(regulation) + "%";
-    }
-
-    // OPEN-MINDEDNESS
-
-    updateBar(".awarebar .fill", openMindedness);
-
-    const score3 = document.getElementById("score3");
-
-    if (score3) {
-      score3.textContent = Math.round(openMindedness) + "%";
-    }
-
-    // TASK PERFORMANCE
-
-    updateBar(".emphatybar .fill", taskPerformance);
-
-    const score4 = document.getElementById("score4");
-
-    if (score4) {
-      score4.textContent = Math.round(taskPerformance) + "%";
-    }
-
-    // ===============================
-    // CATEGORY REMARKS
-    // ===============================
-
-    const emotionalRemark = document.querySelector(".emotional-remark");
-
-    if (emotionalRemark) {
-      emotionalRemark.textContent = getRemark(regulation);
-    }
-
-    const discussionRemark = document.querySelector(".discussion-remark");
-
-    if (discussionRemark) {
-      discussionRemark.textContent = getRemark(social);
-    }
-
-    const awarenessRemark = document.querySelector(".awareness-remark");
-
-    if (awarenessRemark) {
-      awarenessRemark.textContent = getRemark(openMindedness);
-    }
-
-    const esteemRemark = document.querySelector(".esteem-remark");
-
-    if (esteemRemark) {
-      esteemRemark.textContent = getRemark(taskPerformance);
-    }
-
-    // ===============================
-    // DEBUG SCORES
-    // ===============================
-
-    console.log("Total Score:", total);
-    console.log("Social Skills:", social);
-    console.log("Emotional Regulation:", regulation);
-    console.log("Open-Mindedness:", openMindedness);
-    console.log("Task Performance:", taskPerformance);
-  } catch (error) {
-    console.error("ACTUAL DASHBOARD ERROR:", error);
-
-    alert("Dashboard Error:\n" + error.message);
   }
+
+  function renderDomainRows(domainScores) {
+    const list = byId("domainScoreList");
+    const cards = byId("domainProgressCards");
+    if (!list || !cards) return;
+
+    if (!Array.isArray(domainScores) || domainScores.length === 0) {
+      list.innerHTML = '<p class="dashboard-empty">No domain scores saved for the latest assessment.</p>';
+      cards.innerHTML = '<p class="dashboard-empty">Your domain summaries will appear after an assessment.</p>';
+      return;
+    }
+
+    const rows = domainScores.map((item) => ({
+      key: item.domain,
+      label: labelFor(item.domain),
+      score: safeScore(item.score)
+    }));
+
+    list.innerHTML = rows.map((item) => {
+      const value = item.score === null ? "Not available" : `${item.score.toFixed(1)} / 100`;
+      const width = item.score === null ? 0 : item.score;
+      return `<div class="dashboard-domain-row"><div class="dashboard-domain-label"><strong>${domainIconHtml(item.key)}${escapeHtml(item.label)}</strong><span>${value}</span></div><div class="dashboard-track"><div class="dashboard-fill" style="width:${width}%"></div></div></div>`;
+    }).join("");
+
+    cards.innerHTML = rows.map((item) => {
+      const value = item.score === null ? "Not available" : `${item.score.toFixed(1)} / 100`;
+      return `<article class="stage-domain-card">${domainIconHtml(item.key)}<h5>${escapeHtml(item.label)}</h5><p>${value}</p></article>`;
+    }).join("");
+  }
+
+ function renderAssessmentHistory(history) {
+    const host = byId("assessmentHistoryChart");
+    if (!host) return;
+    const valid = (Array.isArray(history) ? history : [])
+      .filter((item) => safeScore(item.overall_score) !== null)
+      .slice(-6);
+
+    if (!valid.length) {
+      host.innerHTML = '<p class="dashboard-empty">No historical overall assessment scores are available yet.</p>';
+      if (byId("assessmentHistoryNote")) byId("assessmentHistoryNote").textContent = "Complete another assessment to build your progress history.";
+      return;
+    }
+
+    const latest = valid[valid.length - 1];
+    if (byId("assessmentHistoryNote")) {
+      byId("assessmentHistoryNote").textContent = `${valid.length} most recent completed assessment${valid.length === 1 ? "" : "s"}. Scores are shown on a 0–100 scale.`;
+    }
+    host.innerHTML = `<div class="assessment-bars" role="img" aria-label="Bar chart showing overall scores from recent completed assessments">${valid.map((item, index) => {
+      const value = safeScore(item.overall_score);
+      const date = formatDate(item.completed_at);
+      return `<div class="assessment-bar-item">
+        <strong class="assessment-bar-value">${value.toFixed(1)}</strong>
+        <div class="assessment-bar-track"><span class="${index === valid.length - 1 ? "latest" : ""}" style="height:${value}%"></span></div>
+        <b>Assessment ${index + 1}</b>
+        <small>${escapeHtml(date)}</small>
+      </div>`;
+    }).join("")}</div>`;
+  }
+
+  function renderQuizProgress(history, latest) {
+    const chart = byId("quizProgressChart");
+    if (!chart) return;
+    const valid = (Array.isArray(history) ? history : []).filter((item) => safeScore(item.score) !== null);
+    if (!valid.length || !latest) {
+      chart.innerHTML = '<p class="dashboard-empty">No scored quiz attempts have been recorded yet.</p>';
+      if (byId("quizProgressMetric")) byId("quizProgressMetric").textContent = "No attempts";
+      if (byId("quizProgressNote")) byId("quizProgressNote").textContent = "Complete a quiz to see its saved score here.";
+      return;
+    }
+    const score = safeScore(latest.score);
+    if (byId("quizProgressMetric")) byId("quizProgressMetric").textContent = `${score.toFixed(1)} / 100`;
+    if (byId("quizProgressNote")) byId("quizProgressNote").textContent = `Latest recorded attempt: ${formatDate(latest.logged_at)}. Scores are displayed as stored in progress_logs.`;
+    chart.innerHTML = `<div class="quiz-bars">${valid.map((item, index) => {
+      const value = safeScore(item.score);
+      return `<div class="quiz-bar-item"><div class="quiz-bar-value">${value.toFixed(1)}</div><div class="quiz-bar-track"><div class="quiz-bar-fill" style="height:${value}%"></div></div><span>Attempt ${index + 1}</span><small>${escapeHtml(formatDate(item.logged_at))}</small></div>`;
+    }).join("")}</div>`;
+  }
+
+  function renderLessonProgress(progress, activityHistory) {
+    const chart = byId("lessonProgressChart");
+    if (!chart) return;
+    const completed = Math.max(0, Number(progress.completed) || 0);
+    const started = Math.max(0, Number(progress.started) || 0);
+    const total = Math.max(0, Number(progress.total) || 0);
+    const remaining = Math.max(0, total - completed);
+    if (byId("lessonProgressMetric")) byId("lessonProgressMetric").textContent = total ? `${completed} / ${total} completed` : `${completed} completed`;
+    if (completed === 0 && started === 0 && !(Array.isArray(activityHistory) && activityHistory.length)) {
+      chart.innerHTML = '<p class="dashboard-empty">No lesson or learning activity has been recorded yet.</p>';
+      if (byId("activitySummary")) byId("activitySummary").innerHTML = "";
+      return;
+    }
+    const percent = total ? Math.min(100, completed / total * 100) : 0;
+    chart.innerHTML = `<div class="lesson-progress-numbers"><div><strong>${completed}</strong><span>Completed lessons</span></div><div><strong>${started}</strong><span>Lessons started</span></div><div><strong>${total || "—"}</strong><span>Lessons available</span></div></div><div class="lesson-progress-track" role="img" aria-label="${completed} of ${total} lessons completed"><div style="width:${percent}%"></div></div><div class="lesson-progress-legend"><span><i class="legend-completed"></i>Completed (${completed})</span><span><i class="legend-remaining"></i>Not recorded as completed (${remaining})</span></div>`;
+
+    const totals = { lesson_started: 0, lesson_completed: 0, quiz_attempted: 0, quiz_passed: 0 };
+    (Array.isArray(activityHistory) ? activityHistory : []).forEach((item) => {
+      if (Object.prototype.hasOwnProperty.call(totals, item.action)) totals[item.action] += Number(item.total) || 0;
+    });
+    const summary = [
+      ["Lessons started", totals.lesson_started], ["Lessons completed", totals.lesson_completed],
+      ["Quiz attempts", totals.quiz_attempted], ["Quizzes passed", totals.quiz_passed]
+    ];
+    if (byId("activitySummary")) byId("activitySummary").innerHTML = summary.map(([label, value]) => `<div class="activity-summary-item"><strong>${value}</strong><span>${label}</span></div>`).join("");
+    if (byId("lessonProgressNote")) byId("lessonProgressNote").textContent = progress.last_activity ? `Last recorded lesson activity: ${formatDate(progress.last_activity)}.` : "Counts are based on the lesson events saved in your progress log.";
+  }
+
+  function initProgressTabs() {
+    const tabs = Array.from(document.querySelectorAll("[data-progress-tab]"));
+    const views = Array.from(document.querySelectorAll("[data-progress-view]"));
+    function activate(name) {
+      tabs.forEach((tab) => {
+        const active = tab.dataset.progressTab === name;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-pressed", String(active));
+      });
+      views.forEach((view) => {
+        const active = view.dataset.progressView === name;
+        view.classList.toggle("active", active);
+        view.hidden = !active;
+      });
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => activate(tab.dataset.progressTab));
+      tab.addEventListener("keydown", (event) => {
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        let next = index;
+        if (event.key === "ArrowDown") next = (index + 1) % tabs.length;
+        if (event.key === "ArrowUp") next = (index - 1 + tabs.length) % tabs.length;
+        if (event.key === "Home") next = 0;
+        if (event.key === "End") next = tabs.length - 1;
+        tabs[next].focus();
+        activate(tabs[next].dataset.progressTab);
+      });
+    });
+  }
+
+async function saveProfile(event) {
+    event.preventDefault();
+    showMessage("Saving…");
+
+    const formData = new FormData();
+
+    formData.append("full_name", byId("editFullName").value.trim());
+    formData.append("age", byId("editAge").value.trim());
+    formData.append("gender", byId("editGender").value);
+    formData.append("csrf_token", csrfToken);
+
+    // Attach profile picture if selected
+    const pictureInput = byId("editPicture");
+
+    if (pictureInput && pictureInput.files.length > 0) {
+        formData.append("picture", pictureInput.files[0]);
+    }
+
+    try {
+        const response = await fetch("update_profile.php", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Accept": "application/json"
+            },
+            body: formData
+        });
+
+        const responseText = await response.text();
+
+        let data;
+
+        try {
+            data = JSON.parse(responseText);
+        } catch (error) {
+            console.error("Server response:", responseText);
+            throw new Error("Server returned HTML instead of JSON. Check the PHP endpoint.");
+        }
+
+        if (response.status === 401) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Profile update failed.");
+        }
+
+        // Update profile information
+        document.querySelectorAll(".u_name").forEach((node) => {
+            node.textContent = data.user.full_name;
+        });
+
+        byId("emailaddress").textContent = data.user.email;
+
+        byId("profileAge").textContent =
+            data.user.age ? String(data.user.age) : "Not provided";
+
+        // Update avatar
+        const avatar = byId("profilePicture") ||
+                       byId("profileImage") ||
+                       byId("userAvatar");
+
+        if (avatar && data.avatar_url) {
+            avatar.src = data.avatar_url;
+        }
+
+        // Clear selected image
+        if (pictureInput) {
+            pictureInput.value = "";
+        }
+
+        showMessage(data.message, false);
+
+    } catch (error) {
+        console.error("Profile update error:", error);
+        showMessage(error.message, true);
+    }
 }
 
-// ===============================
-// LOGOUT
-// ===============================
+  function init() {
+    const toggle = byId("editProfileToggle");
+    const form = byId("editProfileForm");
+    if (toggle && form) {
+      toggle.addEventListener("click", () => {
+        form.hidden = !form.hidden;
+        toggle.textContent = form.hidden ? "Edit profile" : "Close profile editor";
+      });
+      form.addEventListener("submit", saveProfile);
+    }
+      initProgressTabs();
+    loadDashboardData();
 
-function logout() {
-  window.location.href = "logout.php";
-}
+    const menu = byId("menuitem");
+    const close = byId("cross");
+    const nav = document.querySelector("header nav");
+    if (menu && nav) menu.addEventListener("click", () => nav.classList.add("nav-open"));
+    if (close && nav) close.addEventListener("click", () => nav.classList.remove("nav-open"));
+  }
 
-// ===============================
-// AI CONTENT NAVIGATION
-// ===============================
-
-function gotoAipage(type) {
-  window.location.href = "AIcontent.html?tab=" + type;
-}
-
-// ===============================
-// NAVBAR
-// ===============================
-
-let navbar = document.getElementById("menuitem");
-let nav = document.getElementsByTagName("nav")[0];
-let removebar = document.getElementById("cross");
-
-if (navbar && nav) {
-  navbar.addEventListener("click", () => {
-    nav.style.transform = "translateX(-160px)";
-  });
-}
-
-if (removebar && nav) {
-  removebar.addEventListener("click", () => {
-    nav.style.transform = "translateX(0)";
-  });
-}
+  window.logout = function logout() { window.location.href = "logout.php"; };
+  window.gotoAipage = function gotoAipage(type) { window.location.href = "AIcontent.html?tab=" + encodeURIComponent(type); };
+  document.addEventListener("DOMContentLoaded", init);
+})();

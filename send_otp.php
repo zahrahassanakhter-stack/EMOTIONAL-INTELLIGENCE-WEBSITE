@@ -48,11 +48,9 @@ try {
     ]);
 
 } catch (Exception $e) {
-    error_log($e->getMessage());
-
     echo json_encode([
         'success' => false,
-        'message' => 'Email could not be sent. Please try again.'
+        'message' => $e->getMessage()
     ]);
 }
 

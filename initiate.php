@@ -1,28 +1,22 @@
-
 <?php
+// Shared session and MySQL connection for EQLab PHP pages.
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
 
-// Database connection details
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $servername = "localhost";
 $username = "root";
 $password = "";
-$database = "eqlab_db";
+$database = "updated-eq-db";
 
-// Create database connection
-
-$conn = new mysqli(
-    $servername,
-    $username,
-    $password,
-    $database
-);
-
-// Check connection
-
-if ($conn->connect_error) {
-
-    die("Database connection failed: " . $conn->connect_error);
-
+try {
+    $conn = new mysqli($servername, $username, $password, $database);
+    $conn->set_charset("utf8mb4");
+} catch (mysqli_sql_exception $e) {
+    error_log("EQLab database connection error: " . $e->getMessage());
+    http_response_code(500);
+    exit("Database connection failed. Please check the XAMPP MySQL service and database configuration.");
 }
-
 ?>

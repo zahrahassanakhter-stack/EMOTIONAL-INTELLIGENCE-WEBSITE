@@ -1,0 +1,73 @@
+{
+  "overall_eq": {
+    "count": 2500.0,
+    "mean": 63.00129375799473,
+    "std": 14.594688672683391,
+    "min": 29.039778413117016,
+    "25%": 61.767334013306844,
+    "50%": 69.01285920911006,
+    "75%": 72.92891697239254,
+    "max": 79.47241205446059
+  },
+  "archetype_distribution": {
+    "emotionally_developing": 483,
+    "social_navigator": 472,
+    "resilient_achiever": 359,
+    "team_harmony_specialist": 341,
+    "disciplined_individualist": 311,
+    "empathetic_leader": 280,
+    "creative_innovator": 254
+  },
+  "age_distribution": {
+    "count": 2500.0,
+    "mean": 35.6404,
+    "std": 9.640013474259959,
+    "min": 18.0,
+    "25%": 28.0,
+    "50%": 34.0,
+    "75%": 41.0,
+    "max": 65.0
+  },
+  "gender_distribution": {
+    "F": 1213,
+    "M": 1174,
+    "O": 113
+  },
+  "domain_correlations": {
+    "domain_emotional_regulation": {
+      "domain_emotional_regulation": 1.0,
+      "domain_collaboration": 0.6039032946805026,
+      "domain_open_mindedness": 0.5397593607207155,
+      "domain_task_performance": 0.86743367109738,
+      "domain_engagement_with_others": 0.4328893118034147
+    },
+    "domain_collaboration": {
+      "domain_emotional_regulation": 0.6039032946805026,
+      "domain_collaboration": 1.0,
+      "domain_open_mindedness": 0.5497166717622142,
+      "domain_task_performance": 0.34457802573619745,
+      "domain_engagement_with_others": 0.595442442926801
+    },
+    "domain_open_mindedness": {
+      "domain_emotional_regulation": 0.5397593607207155,
+      "domain_collaboration": 0.5497166717622142,
+      "domain_open_mindedness": 1.0,
+      "domain_task_performance": 0.3927932790971902,
+      "domain_engagement_with_others": 0.7972400584656075
+    },
+    "domain_task_performance": {
+      "domain_emotional_regulation": 0.86743367109738,
+      "domain_collaboration": 0.34457802573619745,
+      "domain_open_mindedness": 0.3927932790971902,
+      "domain_task_performance": 1.0,
+      "domain_engagement_with_others": 0.2230611376635769
+    },
+    "domain_engagement_with_others": {
+      "domain_emotional_regulation": 0.4328893118034147,
+      "domain_collaboration": 0.595442442926801,
+      "domain_open_mindedness": 0.7972400584656075,
+      "domain_task_performance": 0.2230611376635769,
+      "domain_engagement_with_others": 1.0
+    }
+  }
+}

@@ -1,126 +1,172 @@
-let questions = [];
-let currentQuestion = 0;
-let answers = {};
+(() => {
+  "use strict";
 
-const questionText = document.getElementById("quiz-questions");
-const questionCount = document.getElementById("question_count");
-const progressBar = document.querySelector(".fill");
-const backBtn = document.querySelector(".backtoold");
-const nextBtn = document.querySelector(".nextstatement");
-const radioButtons = document.querySelectorAll('.question input[type="radio"]');
-const optionSpans = document.querySelectorAll(".question label span");
+  const TOTAL_QUESTIONS = 30;
+  let questions = [];
+  let currentIndex = 0;
+  const answers = {};
 
-async function loadQuestions() {
-  try {
-    const response = await fetch("initial-quiz.php?action=questions");
-    const data = await response.json();
+  const questionText = document.getElementById("quiz-questions");
+  const questionNumber = document.getElementById("question-number");
+  const questionCount = document.getElementById("question_count");
+  const progressBar = document.querySelector(".questionbar .fill");
+  const backButton = document.querySelector(".backtoold");
+  const nextButton = document.querySelector(".nextstatement");
+  const errorBox = document.getElementById("quiz-error");
+  const optionContainer = document.getElementById("answer-options");
 
-    if (!response.ok) {
-      throw new Error(data.error || "Could not load questions.");
-    }
-
-    questions = data.questions;
-    showQuestion();
-  } catch (error) {
-    alert(error.message);
-  }
-}
-
-function showQuestion() {
-  const q = questions[currentQuestion];
-
-  questionText.textContent = q.question_text;
-
-  questionCount.textContent = currentQuestion + 1;
-
-  progressBar.style.width =
-    ((currentQuestion + 1) / questions.length) * 100 + "%";
-
-  backBtn.disabled = currentQuestion === 0;
-
-  nextBtn.textContent =
-    currentQuestion === questions.length - 1 ? "Submit" : "Next";
-
-  radioButtons.forEach((radio, index) => {
-    const value = Number(q.scale_min) + index;
-
-    radio.value = value;
-    radio.disabled = value > Number(q.scale_max);
-    radio.checked = Number(answers[q.question_id]) === value;
-
-    optionSpans[index].style.background = radio.checked
-      ? "rgba(45,80,22,0.06)"
-      : "none";
-
-    optionSpans[index].style.border = radio.checked
-      ? "1px solid #2d5016"
-      : "1px solid #ccc";
-  });
-}
-
-// Save selected answer
-radioButtons.forEach((radio) => {
-  radio.addEventListener("change", function () {
-    const q = questions[currentQuestion];
-
-    answers[q.question_id] = Number(this.value);
-
-    showQuestion();
-  });
-});
-
-// Next or Submit
-nextBtn.addEventListener("click", async function () {
-  const q = questions[currentQuestion];
-
-  if (answers[q.question_id] === undefined) {
-    alert("Please select an answer first.");
+  // Stop with a clear message if AIQuiz.html does not contain the elements this script needs.
+  const requiredElements = [
+    ["#quiz-questions", questionText], ["#question-number", questionNumber],
+    ["#question_count", questionCount], [".questionbar .fill", progressBar],
+    [".backtoold", backButton], [".nextstatement", nextButton],
+    ["#quiz-error", errorBox], ["#answer-options", optionContainer]
+  ];
+  const missing = requiredElements.filter(([, el]) => !el).map(([sel]) => sel);
+  if (missing.length) {
+    const message = "AIQuiz.html is missing: " + missing.join(", ") + ". Use the AIQuiz.html from the setup package.";
+    console.error("EQLab quiz: " + message);
+    (errorBox || questionText || document.body).textContent = message;
     return;
   }
 
-  if (currentQuestion < questions.length - 1) {
-    currentQuestion++;
-    showQuestion();
-  } else {
-    await submitQuiz();
+  function showError(message) {
+    errorBox.textContent = message || "";
   }
-});
 
-// Back button
-backBtn.addEventListener("click", function () {
-  if (currentQuestion > 0) {
-    currentQuestion--;
-    showQuestion();
+  // Read a PHP reply as JSON, and explain what went wrong when it is not JSON.
+  async function readJson(response) {
+    const raw = await response.text();
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      const start = raw.trim().slice(0, 150).replace(/\s+/g, " ");
+      throw new Error("initial-quiz.php did not return JSON (HTTP " + response.status + "). Server said: " + (start || "(empty reply)"));
+    }
   }
-});
 
-// Send answers to PHP
-async function submitQuiz() {
-  nextBtn.disabled = true;
+  function networkMessage(error) {
+    return error instanceof TypeError
+      ? "Cannot reach initial-quiz.php. Open this page through Apache (http://localhost/YOUR_PROJECT/AIQuiz.html), not by double-clicking the file or using Live Server."
+      : error.message;
+  }
 
-  try {
-    const response = await fetch("initial-quiz.php?action=submit", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        answers: answers,
-      }),
-    });
+  function renderQuestion() {
+    const question = questions[currentIndex];
+    if (!question) return;
 
-    const data = await response.json();
+    questionText.textContent = question.question_text;
+    questionNumber.textContent = `Question ${currentIndex + 1}`;
+    questionCount.textContent = String(currentIndex + 1);
+    progressBar.style.width = `${((currentIndex + 1) / TOTAL_QUESTIONS) * 100}%`;
 
-    if (!response.ok) {
-      throw new Error(data.error || "Could not submit quiz.");
+    const min = Number(question.scale_min);
+    const max = Number(question.scale_max);
+    const selected = answers[question.question_id];
+
+    optionContainer.innerHTML = "";
+    const labels = {
+      1: "Strongly disagree",
+      2: "Disagree",
+      3: "Neither agree nor disagree",
+      4: "Agree",
+      5: "Strongly agree"
+    };
+
+    for (let value = min; value <= max; value += 1) {
+      const label = document.createElement("label");
+      const radio = document.createElement("input");
+      const span = document.createElement("span");
+
+      radio.type = "radio";
+      radio.name = "answer";
+      radio.value = String(value);
+      radio.checked = Number(selected) === value;
+      span.textContent = labels[value] || String(value);
+      label.append(radio, span);
+
+      radio.addEventListener("change", () => {
+        answers[question.question_id] = value;
+        showError("");
+        renderQuestion();
+      });
+      optionContainer.appendChild(label);
     }
 
-    window.location.href = "dashboard.html";
-  } catch (error) {
-    alert(error.message);
-    nextBtn.disabled = false;
+    backButton.disabled = currentIndex === 0;
+    nextButton.disabled = selected === undefined;
+    nextButton.textContent = currentIndex === questions.length - 1 ? "Submit assessment" : "Next";
   }
-}
 
-// Start quiz
-loadQuestions();
+  async function loadQuestions() {
+    try {
+      const response = await fetch("initial-quiz.php?action=questions", {
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" }
+      });
+      const data = await readJson(response);
+      if (!response.ok) throw new Error(data.error || "Unable to load the assessment.");
+
+      if (!Array.isArray(data.questions) || data.questions.length !== TOTAL_QUESTIONS) {
+        throw new Error("The assessment must contain exactly 30 questions. Please contact the administrator.");
+      }
+
+      questions = data.questions;
+      renderQuestion();
+    } catch (error) {
+      questionText.textContent = "Assessment could not be loaded.";
+      showError(networkMessage(error));
+    }
+  }
+
+  backButton.addEventListener("click", () => {
+    if (currentIndex > 0) {
+      currentIndex -= 1;
+      showError("");
+      renderQuestion();
+    }
+  });
+
+  nextButton.addEventListener("click", async () => {
+    const question = questions[currentIndex];
+    if (!question || answers[question.question_id] === undefined) {
+      showError("Please select an answer before continuing.");
+      return;
+    }
+
+    if (currentIndex < questions.length - 1) {
+      currentIndex += 1;
+      showError("");
+      renderQuestion();
+      return;
+    }
+
+    nextButton.disabled = true;
+    backButton.disabled = true;
+    nextButton.textContent = "Submitting…";
+    showError("");
+
+    try {
+      const response = await fetch("initial-quiz.php?action=submit", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({ answers })
+      });
+      const data = await readJson(response);
+      if (!response.ok) throw new Error(data.error || "Assessment submission failed.");
+
+      window.location.href = "results.php?session=" + encodeURIComponent(data.session_id);
+    } catch (error) {
+      showError(networkMessage(error));
+      nextButton.disabled = false;
+      backButton.disabled = currentIndex === 0;
+      nextButton.textContent = "Submit assessment";
+    }
+  });
+
+  loadQuestions();
+})();

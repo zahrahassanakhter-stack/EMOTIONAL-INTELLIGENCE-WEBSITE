@@ -1,413 +1,333 @@
-
 <?php
+declare(strict_types=1);
+
+ob_start(); // swallow stray output (BOM, echo, warnings) so the reply is always clean JSON
+
 require_once __DIR__ . "/initiate.php";
-session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
 
-header("Content-Type: application/json");
+header("Content-Type: application/json; charset=utf-8");
 
-function sendResponse($data, $status = 200) {
+const QUESTION_COUNT = 30;
+// Must match the port you start uvicorn with (README and our instructions use 8000).
+const AI_API_BASE = "http://127.0.0.1:8000/api/v1";
+
+/*
+ * Model input order = question_id order (1..30), the same as questionnaire.json in ml/.
+ * Send RAW answers exactly as the respondent chose them: the AI service applies reverse
+ * scoring (question_id 6, 24, 30) from its own server-side config. Do NOT reverse here.
+ */
+
+function respond(array $payload, int $status = 200): never {
+    if (ob_get_length()) {
+        ob_clean();
+    }
     http_response_code($status);
-    echo json_encode($data);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
-// Check login
-if (
-    !isset($_SESSION['logged_in']) ||
-    !isset($_SESSION['user_id'])
-) {
-    sendResponse(["error" => "Please login first."], 401);
+function requireLogin(): int {
+    if (empty($_SESSION["logged_in"]) || empty($_SESSION["user_id"])) {
+        respond(["error" => "Your session has expired. Please log in again."], 401);
+    }
+    return (int)$_SESSION["user_id"];
 }
 
-$user_id = (int) $_SESSION['user_id'];
-$action = $_GET['action'] ?? "";
-
-
-// ==================================================
-// GET: LOAD 15 RANDOM QUESTIONS (ONLY IDs 1 TO 30)
-// ==================================================
-
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && $action === 'questions') {
-
-    // Reuse existing quiz session only if IDs are 1-30
-    if (
-        isset($_SESSION['initial_quiz_ids']) &&
-        isset($_SESSION['initial_quiz_session']) &&
-        count($_SESSION['initial_quiz_ids']) === 15 &&
-        count(array_diff($_SESSION['initial_quiz_ids'], range(1, 30))) === 0
-    ) {
-
-        $session_id = (int) $_SESSION['initial_quiz_session'];
-        $ids = $_SESSION['initial_quiz_ids'];
-
-        $check = $conn->prepare(
-            "SELECT session_id
-             FROM assessment_sessions
-             WHERE session_id = ?
-             AND user_id = ?
-             AND is_complete = 0"
-        );
-
-        $check->bind_param("ii", $session_id, $user_id);
-        $check->execute();
-
-        if (!$check->get_result()->num_rows) {
-            unset(
-                $_SESSION['initial_quiz_ids'],
-                $_SESSION['initial_quiz_session']
-            );
-
-            sendResponse([
-                "error" => "Quiz session is no longer available. Reload the quiz."
-            ], 400);
+// FastAPI sends validation problems (HTTP 422) as a list; turn it into readable text.
+function formatApiDetail(mixed $detail): string {
+    if (is_string($detail)) {
+        return $detail;
+    }
+    if (!is_array($detail)) {
+        return "";
+    }
+    $parts = [];
+    foreach ($detail as $item) {
+        if (is_array($item) && isset($item["msg"])) {
+            $loc = (isset($item["loc"]) && is_array($item["loc"])) ? implode(".", array_map("strval", $item["loc"])) : "";
+            $parts[] = ($loc !== "" ? $loc . ": " : "") . (string)$item["msg"];
+        } else {
+            $parts[] = is_string($item) ? $item : (string)json_encode($item);
         }
+    }
+    return implode("; ", $parts);
+}
 
-    } else {
-
-        // Remove old invalid session data
-        unset(
-            $_SESSION['initial_quiz_ids'],
-            $_SESSION['initial_quiz_session']
-        );
-
-        // Fetch ONLY questions with IDs 1 to 30
-        // Use section instead of domain
-        $result = $conn->query(
-            "SELECT question_id, question_text, section,
-                    scale_min, scale_max, is_reverse
-             FROM questions
-             WHERE question_id BETWEEN 1 AND 30"
-        );
-
-        if (!$result) {
-            sendResponse(["error" => "Could not load questions."], 500);
-        }
-
-        $allQuestions = [];
-
-        while ($row = $result->fetch_assoc()) {
-            $allQuestions[] = $row;
-        }
-
-        if (count($allQuestions) < 15) {
-            sendResponse([
-                "error" => "At least 15 valid questions are required."
-            ], 400);
-        }
-
-        // Shuffle all eligible questions
-        shuffle($allQuestions);
-
-        // Select 15 random questions
-        $selected = array_slice($allQuestions, 0, 15);
-
-        // Store selected question IDs
-        $ids = array_map(
-            fn($q) => (int) $q['question_id'],
-            $selected
-        );
-
-        // Create assessment session
-        $stmt = $conn->prepare(
-            "INSERT INTO assessment_sessions
-             (user_id, started_at, is_complete)
-             VALUES (?, NOW(), 0)"
-        );
-
-        $stmt->bind_param("i", $user_id);
-
-        if (!$stmt->execute()) {
-            sendResponse(["error" => "Could not start quiz."], 500);
-        }
-
-        $session_id = $conn->insert_id;
-
-        // Save selected IDs in PHP session
-        $_SESSION['initial_quiz_ids'] = $ids;
-        $_SESSION['initial_quiz_session'] = $session_id;
+function apiPost(string $endpoint, array $payload): array {
+    if (!function_exists("curl_init")) {
+        throw new RuntimeException("PHP cURL is not enabled. Enable the curl extension in XAMPP's php.ini.");
     }
 
-    // Fetch selected questions in saved order
-    $idList = implode(",", array_map('intval', $ids));
+    $ch = curl_init(AI_API_BASE . $endpoint);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => ["Content-Type: application/json", "Accept: application/json"],
+        CURLOPT_POSTFIELDS => json_encode($payload),
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 45
+    ]);
 
+    $body = curl_exec($ch);
+    $curlError = curl_error($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($body === false) {
+        throw new RuntimeException("Could not connect to the AI service at " . AI_API_BASE . ". Start Uvicorn first. " . $curlError);
+    }
+
+    $decoded = json_decode($body, true);
+    if ($httpCode < 200 || $httpCode >= 300) {
+        $detail = is_array($decoded) ? formatApiDetail($decoded["detail"] ?? $decoded["error"] ?? "") : "";
+        throw new RuntimeException("AI service returned HTTP " . $httpCode . ($detail ? ": " . $detail : "."));
+    }
+    if (!is_array($decoded)) {
+        throw new RuntimeException("The AI service returned an invalid response.");
+    }
+    return $decoded;
+}
+
+function getQuestions(mysqli $conn): array {
     $result = $conn->query(
-        "SELECT question_id, question_text, section,
-                scale_min, scale_max, is_reverse
+        "SELECT question_id, question_code, question_text, section, scale_min, scale_max
          FROM questions
-         WHERE question_id IN ($idList)"
+         WHERE question_id BETWEEN 1 AND 30
+         ORDER BY question_id ASC"
     );
-
     if (!$result) {
-        sendResponse(["error" => "Could not retrieve selected questions."], 500);
+        throw new RuntimeException("Database could not load assessment questions.");
     }
 
     $questions = [];
-
     while ($row = $result->fetch_assoc()) {
-        $questions[$row['question_id']] = $row;
+        $questions[] = [
+            "question_id" => (int)$row["question_id"],
+            "question_code" => $row["question_code"],
+            "question_text" => $row["question_text"],
+            "section" => $row["section"],
+            "scale_min" => (int)$row["scale_min"],
+            "scale_max" => (int)$row["scale_max"]
+        ];
     }
-
-    $orderedQuestions = [];
-
-    foreach ($ids as $id) {
-        if (isset($questions[$id])) {
-            $orderedQuestions[] = $questions[$id];
-        }
+    if (count($questions) !== QUESTION_COUNT) {
+        throw new RuntimeException("Expected 30 assessment questions with IDs 1–30; found " . count($questions) . ".");
     }
-
-    if (count($orderedQuestions) !== 15) {
-        sendResponse(["error" => "Some selected questions are missing."], 500);
-    }
-
-    sendResponse(["questions" => $orderedQuestions]);
+    return $questions;
 }
 
+$userId = requireLogin();
+$action = $_GET["action"] ?? "";
 
-// ==================================================
-// POST: SAVE ANSWERS AND CALCULATE SCORES
-// ==================================================
+try {
+    if ($_SERVER["REQUEST_METHOD"] === "GET" && $action === "questions") {
+        $questions = getQuestions($conn);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'submit') {
+        // Reuse the current unfinished session when the user reloads the quiz.
+        $sessionId = (int)($_SESSION["eqlab_assessment_session"] ?? 0);
+        if ($sessionId > 0) {
+            $check = $conn->prepare(
+                "SELECT session_id FROM assessment_sessions
+                 WHERE session_id = ? AND user_id = ? AND is_complete = 0"
+            );
+            $check->bind_param("ii", $sessionId, $userId);
+            $check->execute();
+            $valid = $check->get_result()->num_rows === 1;
+            $check->close();
+            if (!$valid) {
+                unset($_SESSION["eqlab_assessment_session"]);
+                $sessionId = 0;
+            }
+        }
 
-    if (
-        !isset($_SESSION['initial_quiz_ids']) ||
-        !isset($_SESSION['initial_quiz_session'])
-    ) {
-        sendResponse([
-            "error" => "Quiz session not found. Reload the quiz."
-        ], 400);
+        if ($sessionId === 0) {
+            $create = $conn->prepare(
+                "INSERT INTO assessment_sessions (user_id, started_at, is_complete)
+                 VALUES (?, NOW(), 0)"
+            );
+            $create->bind_param("i", $userId);
+            if (!$create->execute()) {
+                throw new RuntimeException("Could not start an assessment session.");
+            }
+            $sessionId = (int)$conn->insert_id;
+            $create->close();
+            $_SESSION["eqlab_assessment_session"] = $sessionId;
+        }
+
+        respond(["questions" => $questions, "total" => QUESTION_COUNT]);
     }
 
-    $ids = $_SESSION['initial_quiz_ids'];
-    $session_id = (int) $_SESSION['initial_quiz_session'];
-
-    // Safety check: selected IDs must all be between 1 and 30
-    if (
-        count($ids) !== 15 ||
-        count(array_diff($ids, range(1, 30))) !== 0
-    ) {
-        sendResponse([
-            "error" => "Invalid quiz questions. Reload the quiz."
-        ], 400);
-    }
-
-    // Read submitted answers
-    $data = json_decode(file_get_contents("php://input"), true);
-    $answers = $data['answers'] ?? null;
-
-    if (!is_array($answers) || count($answers) !== 15) {
-        sendResponse([
-            "error" => "Please answer all 15 questions."
-        ], 400);
-    }
-
-    foreach ($ids as $id) {
-        if (!isset($answers[$id]) || !is_numeric($answers[$id])) {
-            sendResponse([
-                "error" => "An answer is missing."
-            ], 400);
-        }
-    }
-
-    $conn->begin_transaction();
-
-    try {
-
-        // Verify session belongs to logged-in user
-        $check = $conn->prepare(
-            "SELECT session_id
-             FROM assessment_sessions
-             WHERE session_id = ?
-             AND user_id = ?
-             AND is_complete = 0"
-        );
-
-        $check->bind_param("ii", $session_id, $user_id);
-        $check->execute();
-
-        if (!$check->get_result()->num_rows) {
-            throw new Exception("Invalid or completed quiz session.");
+    if ($_SERVER["REQUEST_METHOD"] === "POST" && $action === "submit") {
+        $sessionId = (int)($_SESSION["eqlab_assessment_session"] ?? 0);
+        if ($sessionId <= 0) {
+            respond(["error" => "Assessment session not found. Reload the assessment and try again."], 400);
         }
 
-        // Fetch only the selected 15 questions
-        $idList = implode(",", array_map('intval', $ids));
-
-        $result = $conn->query(
-            "SELECT question_id, section, scale_min,
-                    scale_max, is_reverse
-             FROM questions
-             WHERE question_id IN ($idList)"
-        );
-
-        if (!$result) {
-            throw new Exception("Could not load question scoring data.");
+        $input = json_decode(file_get_contents("php://input"), true);
+        $answers = $input["answers"] ?? null;
+        if (!is_array($answers) || count($answers) !== QUESTION_COUNT) {
+            respond(["error" => "Please answer all 30 questions."], 422);
         }
 
-        $questionData = [];
-
-        while ($row = $result->fetch_assoc()) {
-            $questionData[$row['question_id']] = $row;
-        }
-
-        if (count($questionData) !== 15) {
-            throw new Exception("Some selected questions are missing.");
-        }
-
-        $domainScores = [];
-        $totalScore = 0;
-        $maxScore = 0;
-
-        // Prepare response insert
-        $insert = $conn->prepare(
-            "INSERT INTO responses
-             (session_id, user_id, question_id, response_value, submitted_at)
-             VALUES (?, ?, ?, ?, NOW())"
-        );
-
-        foreach ($ids as $id) {
-
-            if (!isset($questionData[$id])) {
-                throw new Exception("Question not found.");
+        $questions = getQuestions($conn);
+        $answerById = [];
+        foreach ($questions as $question) {
+            $id = $question["question_id"];
+            if (!array_key_exists((string)$id, $answers) && !array_key_exists($id, $answers)) {
+                respond(["error" => "An answer is missing for question " . $id . "."], 422);
             }
-
-            $q = $questionData[$id];
-
-            // Use section as category
-            $domain = trim($q['section']);
-
-            // Exclude Demographics and invalid scoring questions
-            if (
-                $domain === "" ||
-                $domain === "Demographics" ||
-                $q['scale_min'] === null ||
-                $q['scale_max'] === null
-            ) {
-                throw new Exception(
-                    "Invalid assessment question: " . $id
-                );
+            $value = $answers[(string)$id] ?? $answers[$id];
+            if (!is_numeric($value) || (int)$value != $value) {
+                respond(["error" => "Invalid response for question " . $id . "."], 422);
             }
-
-            $rawAnswer = (int) $answers[$id];
-
-            $min = (int) $q['scale_min'];
-            $max = (int) $q['scale_max'];
-
-            if ($rawAnswer < $min || $rawAnswer > $max) {
-                throw new Exception("Invalid answer value.");
+            $value = (int)$value;
+            if ($value < $question["scale_min"] || $value > $question["scale_max"]) {
+                respond(["error" => "Response for question " . $id . " is outside the permitted scale."], 422);
             }
+            $answerById[$id] = $value;
+        }
 
-            // Reverse scoring
-            $scoreAnswer = (int) $q['is_reverse']
-                ? ($min + $max - $rawAnswer)
-                : $rawAnswer;
+        // RAW answers in question_id order 1..30 (no reordering, no client-side reverse flags).
+        $modelResponses = [];
+        for ($id = 1; $id <= QUESTION_COUNT; $id++) {
+            $modelResponses[] = $answerById[$id];
+        }
+        $aiInput = ["responses" => $modelResponses];
 
-            // Calculate points
-            $points = $scoreAnswer - $min;
-            $possible = $max - $min;
+        // Run both AI endpoints before writing the final database records.
+        $scoreResult = apiPost("/evaluate-scores", $aiInput);
+        $profileResult = apiPost("/generate-profile", $aiInput);
 
-            // Group scores by section
-            if (!isset($domainScores[$domain])) {
-                $domainScores[$domain] = [
-                    "total" => 0,
-                    "max" => 0
-                ];
+        $conn->begin_transaction();
+
+        try {
+            $verify = $conn->prepare(
+                "SELECT session_id FROM assessment_sessions
+                 WHERE session_id = ? AND user_id = ? AND is_complete = 0"
+            );
+            $verify->bind_param("ii", $sessionId, $userId);
+            $verify->execute();
+            if ($verify->get_result()->num_rows !== 1) {
+                throw new RuntimeException("This assessment session is invalid or already completed.");
             }
+            $verify->close();
 
-            $domainScores[$domain]['total'] += $points;
-            $domainScores[$domain]['max'] += $possible;
+            $insertResponse = $conn->prepare(
+                "INSERT INTO responses (session_id, user_id, question_id, response_value, submitted_at)
+                 VALUES (?, ?, ?, ?, NOW())"
+            );
+            foreach ($questions as $question) {
+                $questionId = $question["question_id"];
+                $value = $answerById[$questionId];
+                $insertResponse->bind_param("iiii", $sessionId, $userId, $questionId, $value);
+                if (!$insertResponse->execute()) {
+                    throw new RuntimeException("Could not save answer for question " . $questionId . ".");
+                }
+            }
+            $insertResponse->close();
 
-            $totalScore += $points;
-            $maxScore += $possible;
-
-            // Save original answer
-            $insert->bind_param(
-                "iiii",
-                $session_id,
-                $user_id,
-                $id,
-                $rawAnswer
+            // Store model-generated facet scores and domain scores in the existing scores table.
+            $insertScore = $conn->prepare(
+                "INSERT INTO scores
+                 (session_id, user_id, domain, facet, raw_score, normalized_score, percentile, level)
+                 VALUES (?, ?, ?, ?, NULL, ?, NULL, NULL)"
             );
 
-            if (!$insert->execute()) {
-                throw new Exception("Could not save response.");
+            foreach (($scoreResult["facet_scores"] ?? []) as $facet) {
+                $domain = (string)$facet["domain"];
+                $facetName = (string)$facet["name"];
+                $normalized = (float)$facet["score"];
+                $insertScore->bind_param("iissd", $sessionId, $userId, $domain, $facetName, $normalized);
+                if (!$insertScore->execute()) {
+                    throw new RuntimeException("Could not save facet score.");
+                }
             }
-        }
 
-        // Save category-wise scores
-        // Database column remains named domain
-        $categoryInsert = $conn->prepare(
-            "INSERT INTO assessment_category_scores
-             (session_id, domain, total_score, max_score)
-             VALUES (?, ?, ?, ?)"
-        );
+            foreach (($scoreResult["domain_scores"] ?? []) as $domainScore) {
+                $domain = (string)$domainScore["name"];
+                $facetName = "";
+                $normalized = (float)$domainScore["score"];
+                $insertScore->bind_param("iissd", $sessionId, $userId, $domain, $facetName, $normalized);
+                if (!$insertScore->execute()) {
+                    throw new RuntimeException("Could not save domain score.");
+                }
+            }
+            $insertScore->close();
 
-        foreach ($domainScores as $domain => $scores) {
+            $overall = (float)$scoreResult["overall_eq"];
+            $profileType = (string)($profileResult["profile_type"] ?? "not_available");
+            $strengths = json_encode($profileResult["strengths"] ?? []);
+            $weaknesses = json_encode($profileResult["weaknesses"] ?? []);
+            $priorityFacets = json_encode($profileResult["top_priority_facets"] ?? []);
+            $feedback = json_encode([
+                "percentile" => $scoreResult["percentile"] ?? null,
+                "confidence" => $scoreResult["confidence"] ?? null,
+                "shap_explanations" => $scoreResult["shap_explanations"] ?? [],
+                "archetype_probabilities" => $profileResult["archetype_probabilities"] ?? [],
+                "recommended_lesson_areas" => $profileResult["recommended_lesson_areas"] ?? [],
+                "recommended_actions" => $profileResult["recommended_actions"] ?? []
+            ], JSON_UNESCAPED_UNICODE);
 
-            $categoryTotal = $scores['total'];
-            $categoryMax = $scores['max'];
-
-            $categoryInsert->bind_param(
-                "isdd",
-                $session_id,
-                $domain,
-                $categoryTotal,
-                $categoryMax
+            $profileInsert = $conn->prepare(
+                "INSERT INTO eq_profiles
+                 (session_id, user_id, overall_score, profile_type, strengths, weaknesses, priority_facets, ai_feedback)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
             );
-
-            if (!$categoryInsert->execute()) {
-                throw new Exception("Could not save category scores.");
+            $profileInsert->bind_param(
+                "iidsssss",
+                $sessionId,
+                $userId,
+                $overall,
+                $profileType,
+                $strengths,
+                $weaknesses,
+                $priorityFacets,
+                $feedback
+            );
+            if (!$profileInsert->execute()) {
+                throw new RuntimeException("Could not save the AI profile.");
             }
+            $profileInsert->close();
+
+            $complete = $conn->prepare(
+                "UPDATE assessment_sessions
+                 SET completed_at = NOW(), is_complete = 1
+                 WHERE session_id = ? AND user_id = ?"
+            );
+            $complete->bind_param("ii", $sessionId, $userId);
+            if (!$complete->execute()) {
+                throw new RuntimeException("Could not mark the assessment as complete.");
+            }
+            $complete->close();
+
+            $conn->commit();
+        } catch (Throwable $dbError) {
+            $conn->rollback();
+            throw $dbError;
         }
 
-        // Mark assessment session as complete
-        $update = $conn->prepare(
-            "UPDATE assessment_sessions
-             SET total_score = ?,
-                 max_score = ?,
-                 completed_at = NOW(),
-                 is_complete = 1
-             WHERE session_id = ?
-             AND user_id = ?"
-        );
+        unset($_SESSION["eqlab_assessment_session"]);
 
-        $update->bind_param(
-            "ddii",
-            $totalScore,
-            $maxScore,
-            $session_id,
-            $user_id
-        );
-
-        if (!$update->execute()) {
-            throw new Exception("Could not complete quiz.");
-        }
-
-        // Commit all database changes
-        $conn->commit();
-
-        unset(
-            $_SESSION['initial_quiz_ids'],
-            $_SESSION['initial_quiz_session']
-        );
-
-        sendResponse([
+        respond([
             "success" => true,
-            "total_score" => $totalScore,
-            "max_score" => $maxScore,
-            "categories" => $domainScores,
-            "message" => "Quiz submitted successfully."
+            "message" => "Your 30 responses and AI assessment scores were saved.",
+            "session_id" => $sessionId,
+            "result" => [
+                "overall_eq" => $scoreResult["overall_eq"],
+                "percentile" => $scoreResult["percentile"],
+                "confidence" => $scoreResult["confidence"],
+                "domain_scores" => $scoreResult["domain_scores"],
+                "facet_scores" => $scoreResult["facet_scores"],
+                "profile" => $profileResult
+            ]
         ]);
-
-    } catch (Exception $e) {
-
-        $conn->rollback();
-
-        sendResponse([
-            "error" => $e->getMessage()
-        ], 400);
     }
+
+    respond(["error" => "Invalid request."], 400);
+} catch (Throwable $error) {
+    respond(["error" => $error->getMessage()], 500);
 }
-
-
-// Invalid request
-sendResponse(["error" => "Invalid request."], 400);
+?>
